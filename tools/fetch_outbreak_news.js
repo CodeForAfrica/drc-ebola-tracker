@@ -48,6 +48,8 @@ function diseaseOf(title) {
   const m = title.split(/\s[-–]\s|[-–]\s/)[0].trim();
   return m && m.length <= 32 && !m.includes(',') ? m : 'Other';
 }
+// This tracker is Ebola-only: keep just Ebola disease press releases (maintainer decision).
+const isEbola = (title) => /ebola/i.test(title);
 function countriesOf(title) {
   const hit = AFRICA.filter((c) => title.includes(c));
   // drop a shorter name wholly contained in a longer matched one (Congo vs DR Congo; Guinea vs Guinea-Bissau)
@@ -72,6 +74,7 @@ function whoDon() {
     if (!title || !date || !slug) continue;
     const country = countriesOf(title);
     if (!country) continue; // not an African item
+    if (!isEbola(title)) continue; // Ebola-only feed
     rows.push({ date, country, disease: diseaseOf(title), authority: 'WHO',
       source_type: 'who-don', title, url: `https://www.who.int/emergencies/disease-outbreak-news/item/${slug}` });
   }
@@ -88,6 +91,7 @@ function africaCdc() {
     const link = pick('link');
     const pub = pick('pubDate');
     if (!title || !link || !pub) continue;
+    if (!isEbola(title)) continue; // Ebola-only feed
     const date = new Date(pub).toISOString().slice(0, 10);
     rows.push({ date, country: countriesOf(title) || 'Africa', disease: diseaseOf(title),
       authority: 'Africa CDC', source_type: 'africa-cdc', title, url: link });

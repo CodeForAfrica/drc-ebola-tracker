@@ -1,7 +1,6 @@
 date,country,disease,authority,source_type,title,url
 2026-11-20,"Democratic Republic of the Congo, Kenya, Nigeria",Ebola,WHO,who-don,"Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria",https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630
 2026-11-06,"Democratic Republic of the Congo, Kenya, Nigeria",Ebola,WHO,who-don,"Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo, Kenya and Nigeria",https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON625
-2026-11-06,WHO African Region,Yellow fever,WHO,who-don,Yellow fever - WHO African Region,https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON624
 2026-10-23,"Democratic Republic of the Congo, Kenya, Nigeria",Ebola,WHO,who-don,"Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo, Kenya and Nigeria",https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON622
 2026-10-08,Democratic Republic of the Congo,Ebola,WHO,who-don,Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON619
 2026-09-25,Democratic Republic of the Congo,Ebola,WHO,who-don,Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON621
@@ -17,41 +16,5 @@ date,country,disease,authority,source_type,title,url
 2026-05-29,"Democratic Republic of the Congo, Uganda",Ebola,WHO,who-don,"Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON605
 2026-05-21,Democratic Republic of the Congo,Ebola,WHO,who-don,Ebola disease caused by Bundibugyo virus – Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON603
 2026-05-16,"Democratic Republic of the Congo, Uganda",Ebola,WHO,who-don,"Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON602
-2026-01-26,Ethiopia,Marburg,WHO,who-don,Marburg virus disease- Ethiopia,https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON592
 2025-12-01,Democratic Republic of the Congo,Ebola,WHO,who-don,Ebola virus disease – Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON589
-2025-11-21,WHO African Region,Diphtheria,WHO,who-don,Diphtheria - African Region (AFRO),https://www.who.int/emergencies/disease-outbreak-news/item/DON588
-2025-11-21,Ethiopia,Marburg,WHO,who-don,Marburg virus disease- Ethiopia,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON585
-2025-11-05,"Mauritania, Senegal",Rift Valley fever,WHO,who-don,Rift Valley fever- Mauritania and Senegal,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON584
 2025-09-05,Democratic Republic of the Congo,Ebola,WHO,who-don,Ebola virus disease – Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON580
-2025-05-20,Guinea,Poliovirus,WHO,who-don,Circulating vaccine-derived poliovirus type 2 (cVDPV2) - Papua New Guinea,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON571
-2025-05-13,Morocco,Measles,WHO,who-don,Measles - Morocco,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON568
-2025-04-26,"Sudan, Uganda",Sudan virus disease,WHO,who-don,Sudan virus disease – Uganda,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON566
-2025-03-28,Angola,Cholera,WHO,who-don,Cholera - Angola,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON562
-2025-03-13,United Republic of Tanzania,Marburg,WHO,who-don,Marburg virus disease– United Republic of Tanzania,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON559
-2025-03-08,"Sudan, Uganda",Sudan virus disease,WHO,who-don,Sudan virus disease – Uganda,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON558
-2025-03-03,Democratic Republic of the Congo,Other,WHO,who-don,"Cluster of community deaths in Basankusu, Equateur- Democratic Republic of the Congo",https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON557
-2025-02-21,"Sudan, Uganda",Sudan virus disease,WHO,who-don,Sudan virus disease - Uganda,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON556
-2025-02-14,United Republic of Tanzania,Marburg,WHO,who-don,Marburg Virus Disease–United Republic of Tanzania,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON554
-2025-02-01,"Sudan, Uganda",Sudan virus disease,WHO,who-don,Sudan virus disease – Uganda,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON555
-2025-01-14,United Republic of Tanzania,Marburg,WHO,who-don,Outbreak of suspected Marburg Virus Disease– United Republic of Tanzania,https://www.who.int/emergencies/disease-outbreak-news/item/2025-DON552
-2024-12-27,Democratic Republic of the Congo,Malaria,WHO,who-don,Acute respiratory infections complicated by malaria (previously undiagnosed disease) - Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON547
-2024-12-20,Rwanda,Marburg,WHO,who-don,Marburg virus disease - Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON548
-2024-12-08,Democratic Republic of the Congo,Undiagnosed disease,WHO,who-don,Undiagnosed disease – Democratic Republic of the Congo,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON546
-2024-11-13,Rwanda,Marburg,WHO,who-don,Marburg virus disease - Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON544
-2024-11-01,Rwanda,Marburg,WHO,who-don,Marburg virus disease – Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON543
-2024-10-31,Ethiopia,Malaria,WHO,who-don,Malaria - Ethiopia,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON542
-2024-10-25,Rwanda,Marburg,WHO,who-don,Marburg virus disease – Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON541
-2024-10-18,Rwanda,Marburg,WHO,who-don,Marburg virus disease – Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON540
-2024-10-11,Rwanda,Marburg,WHO,who-don,Marburg virus disease – Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON539
-2024-09-30,Rwanda,Marburg,WHO,who-don,Marburg virus disease– The Republic of Rwanda,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON537
-2024-08-22,WHO African Region,Mpox,WHO,who-don,Mpox – African Region,https://www.who.int/emergencies/disease-outbreak-news/item/2024-DON528
-2024-07-30,WHO African Region,Mpox,Africa CDC,africa-cdc,"Outbreak Report, 30 July 2024: Mpox Situation in Africa",https://africacdc.org/disease-outbreak/mpox-situation-in-africa/
-2023-01-13,"Sudan, Uganda",Sudan virus disease,Africa CDC,africa-cdc,Final Outbreak Brief 16: Sudan Virus Disease in Uganda,https://africacdc.org/disease-outbreak/final-outbreak-brief-16-sudan-virus-disease-in-uganda/
-2023-01-11,WHO African Region,Mpox,Africa CDC,africa-cdc,Outbreak Brief 26: Mpox in Africa Union Member States,https://africacdc.org/disease-outbreak/outbreak-brief-26-mpox-in-africa-union-member-states/
-2023-01-04,"Sudan, Uganda",Sudan virus disease,Africa CDC,africa-cdc,Outbreak Brief 15: Sudan Virus Disease in Uganda,https://africacdc.org/disease-outbreak/outbreak-brief-15-sudan-virus-disease-in-uganda/
-2023-01-04,WHO African Region,Mpox,Africa CDC,africa-cdc,Outbreak Brief 25: Mpox in Africa Union Member States,https://africacdc.org/disease-outbreak/outbreak-brief-25-mpox-in-africa-union-member-states/
-2022-12-28,WHO African Region,Mpox,Africa CDC,africa-cdc,Outbreak Brief 24: Mpox in Africa Union Member States,https://africacdc.org/disease-outbreak/outbreak-brief-24-mpox-in-africa-union-member-states/
-2022-12-28,"Sudan, Uganda",Sudan virus disease,Africa CDC,africa-cdc,Outbreak Brief 14: Sudan Virus Disease in Uganda,https://africacdc.org/disease-outbreak/outbreak-brief-14-sudan-virus-disease-in-uganda/
-2022-12-21,WHO African Region,Mpox,Africa CDC,africa-cdc,Outbreak Brief 23: Mpox in Africa Union Member States,https://africacdc.org/disease-outbreak/outbreak-brief-23-mpox-in-africa-union-member-states/
-2022-12-21,"Sudan, Uganda",Sudan virus disease,Africa CDC,africa-cdc,Outbreak Brief 13: Sudan Virus Disease in Uganda,https://africacdc.org/disease-outbreak/outbreak-brief-13-sudan-virus-disease-in-uganda/
-2022-12-14,"Sudan, Uganda",Sudan virus disease,Africa CDC,africa-cdc,Outbreak Brief 12: Sudan Virus Disease in Uganda,https://africacdc.org/disease-outbreak/outbreak-brief-12-sudan-virus-disease-in-uganda/
