@@ -108,6 +108,8 @@ CASES[191] = dict(case="Tableau 2 'A ventiler 0 493 #DIV/0! 0': the '#DIV/0!' CF
 CASES[192] = dict(case="new zone announced as 'Une nouvelle zone de santé (Kibirizi, Nord-Kivu) a été touchée' "
                        "(zone and province in brackets); Kibirizi 1 / 1, Nord-Kivu 18/34, page 1 69 sur 178")
 CASES[193] = dict(case="short all-zero Tableau 3 row 'Nord Ubangi 0 0 0 0 0' read as 0; isolation 1161 as printed (2124 in N°192)")
+CASES[197] = dict(case="Tableau 1 'Haut-Uélé 3 576 244 42,4 % 8/13 (61,5 %)': space before '%' (table spacing normalised in "
+                       "every table: '%', parentheses, the '/' of zone counts); 'corrigee' file name")
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
@@ -157,6 +159,10 @@ FILENAMES = [
     ('SitRep_N191_21-11-2026_corrige_VF-1-1.pdf', 'final', 191, D_('2026-11-21')),
     ('SitRep_N192_22-11-2026_corrige_VF.pdf', 'final', 192, D_('2026-11-22')),
     ('SitRep_N193_23-11-2026_corrige_VF.pdf', 'final', 193, D_('2026-11-23')),
+    ('SitRep_N194_24-11-2026_corrige_VF.pdf', 'final', 194, D_('2026-11-24')),
+    ('SitRep_N195_25-11-2026_corrige_VF.pdf', 'final', 195, D_('2026-11-25')),
+    ('SitRep_N196_26-11-2026_corrige_VF.pdf', 'final', 196, D_('2026-11-26')),
+    ('SitRep_N197_27-11-2026_corrigee_VF.pdf', 'final', 197, D_('2026-11-27')),
 ]
 
 

@@ -23,6 +23,8 @@ fetched from insp.cd when missing.
 """
 import copy, csv, glob, io, json, os, re, sys, tempfile, urllib.request
 import pdfplumber
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sitrep_ingest import table_norm   # the same table spacing rule as the ingest (N°197)
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(REPO, 'config.drc-bvd-2026.js')
@@ -90,7 +92,7 @@ def tableau1(pdfpath):
     text = '\n'.join(pg.extract_text() or '' for pg in pdfplumber.open(pdfpath).pages)
     out = {}
     blk = text[text.index('Tableau 1'):text.index('Tableau 2')]
-    for l in blk.split('\n'):    # 'n/m' with or without a space before '(' ('1/11(9,1%)')
+    for l in map(table_norm, blk.split('\n')):    # 'n/m' with or without a space before '(' ('1/11(9,1%)'); '42,4 %' (N°197)
         m = re.match(r'^(Ituri|Nord-Kivu|Haut-Uélé|Tshopo|Sud-Kivu|Bas[ -]Uélé|Sud[ -]Ubangi|Nord[ -]Ubangi)\s+[\d ]+?\s+(?:\*\s*)?(\d+,\d+)%\s+(\d+)/(\d+)', l.strip())   # '3 769 * 51,1%' (N°169)
         if m: out[T1NAME[m.group(1)]] = dict(cfr=float(m.group(2).replace(',', '.')), zt=int(m.group(3)), zn=int(m.group(4)))
     return out
