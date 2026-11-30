@@ -13,9 +13,10 @@ import news from '@/data/outbreak_news.json';
 type Level = 'critical' | 'alert' | 'normal' | 'na';
 type ZoneRow = { z: string; p: string; level: Level; rolling: number; since: number | null; flags: string[] };
 const EWS = ews as unknown as {
-  asof: string; sitrep: string;
+  asof: string; prevAsof: string; sitrep: string;
   params: { WINDOW_DAYS: number; RISE_ALERT: number; RISE_CRIT: number; NEWZONE_DAYS: number; QUIET_DAYS: number; RESURG_DAYS: number };
   counts: Record<Level, number>; total: number; zones: ZoneRow[];
+  escalated: { z: string; p: string; level: Level; rolling: number; from: string }[];
   indicators: { family: string; name: string; active: boolean; threshold?: string; current?: number; note?: string }[];
 };
 
@@ -85,6 +86,17 @@ export function EwsView({ onShowMap }: { onShowMap: () => void }) {
         </div>
         <button onClick={onShowMap} className="inline-flex items-center gap-2 rounded-full border border-rule px-4 py-2 text-sm font-medium text-ink hover:border-accent hover:text-accent"><MapPinned className="h-4 w-4" />{L('Show on the map', 'Voir sur la carte')}</button>
       </div>
+
+      {EWS.escalated.length > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ew-alert/40 bg-ew-alert/5 p-3">
+          <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink"><AlertTriangle className="h-4 w-4 text-ew-alert" aria-hidden />{L('Newly escalated since', 'Nouvelles escalades depuis le')} {dateShort(EWS.prevAsof)}:</span>
+          {EWS.escalated.map((e) => {
+            const lv = levelOf(e.level);
+            const from = e.from === 'new' ? L('new zone', 'nouvelle zone') : L(`was ${e.from}`, `était ${e.from}`);
+            return <span key={e.z} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] ${lv.cls}`}>{lv.glyph} {e.z} <span className="text-ink-3">· {e.p} ({from})</span></span>;
+          })}
+        </div>
+      )}
 
       <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
         {LEVELS.map((l) => (

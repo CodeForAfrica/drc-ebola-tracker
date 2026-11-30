@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Moon, Sun } from 'lucide-react';
-import { LATEST, dateShort, dateLong } from '@/lib/data';
+import { LATEST, dateShort, dateLong, EWS_UPDATES } from '@/lib/data';
 import { L, useLang, type Lang } from '@/lib/i18n';
 import { Microbe } from '@/components/Brand';
 
@@ -25,9 +25,28 @@ const NAV: Record<Route, [string, string]> = {
   methods: ['Data & methods', 'Données et méthodes'],
 };
 
+/* Early-warning nav badge: counts genuinely-unseen updates — zones escalated to
+   alert/critical since the previous SitRep, and press releases on the latest date.
+   Per-category "seen" dates in localStorage clear the badge once the page is opened
+   and only bring it back when the SitRep or a press release is actually newer. */
+function useEwsBadge(route: Route) {
+  const U = EWS_UPDATES;
+  const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const [seen, setSeen] = useState(() => ({ ews: read('ews-seen-asof'), news: read('ews-seen-news') }));
+  useEffect(() => {
+    if (route !== 'early-warning') return;
+    try { localStorage.setItem('ews-seen-asof', U.ewsAsof); if (U.newsAsof) localStorage.setItem('ews-seen-news', U.newsAsof); } catch { /* storage may be blocked */ }
+    setSeen({ ews: U.ewsAsof, news: U.newsAsof });
+  }, [route, U.ewsAsof, U.newsAsof]);
+  const escal = seen.ews !== U.ewsAsof ? U.escalated.length : 0;
+  const press = U.newsAsof && seen.news !== U.newsAsof ? U.newReleaseCount : 0;
+  return { count: escal + press, escal, press };
+}
+
 export function TopNav({ route, go }: { route: Route; go: (r: Route) => void }) {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const { lang, setLang } = useLang();
+  const badge = useEwsBadge(route);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('theme', theme); } catch { /* storage may be blocked */ }
@@ -47,8 +66,12 @@ export function TopNav({ route, go }: { route: Route; go: (r: Route) => void }) 
         <nav aria-label={L('Sections', 'Sections')} className="no-scrollbar ml-1 flex [mask-image:linear-gradient(90deg,#000_85%,transparent)] md:[mask-image:none] min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:ml-4">
           {ROUTES.map(([id]) => (
             <button key={id} type="button" onClick={() => go(id)} aria-current={route === id ? 'page' : undefined}
+              title={id === 'early-warning' && badge.count ? L(`${badge.count} new early-warning update(s)`, `${badge.count} nouveauté(s) d’alerte précoce`) : undefined}
               className="relative whitespace-nowrap px-2.5 py-4 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink aria-[current=page]:text-ink after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-none after:bg-accent after:opacity-0 aria-[current=page]:after:opacity-100">
               {L(NAV[id][0], NAV[id][1])}
+              {id === 'early-warning' && badge.count > 0 && (
+                <span aria-label={L(`${badge.count} new`, `${badge.count} nouveau(x)`)} className="absolute right-0 top-2 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-ew-critical px-1 text-[9px] font-bold leading-none text-white ring-2 ring-paper">{badge.count}</span>
+              )}
             </button>
           ))}
         </nav>

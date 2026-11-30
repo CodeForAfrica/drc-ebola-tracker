@@ -38,11 +38,8 @@ const rows = lines.slice(1).map((l) => l.split(','));
 
 const reportDates = [...new Set(rows.map((r) => r[ix('report_date')]))].sort();
 const last = reportDates[reportDates.length - 1];
-const lastSitrep = rows.filter((r) => r[ix('report_date')] === last)[0][ix('sitrep')];
-const lo = d(last) - (P.WINDOW_DAYS - 1) * DAY;
-// step gap into the latest report (is the current window itself assessable?)
 const prevReport = reportDates[reportDates.length - 2];
-const lastStepGap = (d(last) - d(prevReport)) / DAY;
+const lastSitrep = rows.filter((r) => r[ix('report_date')] === last)[0][ix('sitrep')];
 // global gaps longer than MAX_GAP (span = next report - previous report)
 const bigGaps = [];
 for (let i = 1; i < reportDates.length; i++) {
@@ -50,6 +47,7 @@ for (let i = 1; i < reportDates.length; i++) {
   if (span > P.MAX_GAP) bigGaps.push([d(reportDates[i - 1]), d(reportDates[i])]);
 }
 const gapInSpan = (a, b) => bigGaps.some(([gs, ge]) => !(ge <= a || gs >= b));
+const stepGapInto = (asOf) => { const i = reportDates.indexOf(asOf); return i > 0 ? (d(asOf) - d(reportDates[i - 1])) / DAY : 0; };
 
 // per-zone cumulative series
 const byZone = {};
@@ -61,55 +59,63 @@ for (const r of rows) {
     .obs.push({ date: r[ix('report_date')], cases: c === '' ? null : +c });
 }
 
-const zones = [];
-for (const [z, { prov, obs }] of Object.entries(byZone)) {
-  obs.sort((a, b) => d(a.date) - d(b.date));
-  // derive new cases (negative diff = correction -> 0) and record resurgence events:
-  // any increase that follows >= QUIET_DAYS with no increase, over an assessable span.
-  let prev = null, lastInc = null;
-  const newByDate = {};
-  const resurgEvents = [];
-  for (const o of obs) {
-    if (o.cases == null) continue;
-    let nc;
-    if (prev == null) { nc = o.cases; if (o.cases > 0) lastInc = o.date; }
-    else if (o.cases < prev) nc = 0;                 // correction
-    else {
-      nc = o.cases - prev;
-      if (nc > 0) {
-        if (lastInc && (d(o.date) - d(lastInc)) / DAY >= P.QUIET_DAYS && !gapInSpan(d(lastInc), d(o.date))) {
-          resurgEvents.push(o.date);
+// Classify every zone as of a given report date (the rolling window, resurgence
+// recency and new-zone recency are all measured relative to asOf, using only the
+// observations up to asOf). Returns a map zone -> {p, level, rolling, since, flags}.
+function classifyAt(asOf) {
+  const lo = d(asOf) - (P.WINDOW_DAYS - 1) * DAY;
+  const stepGap = stepGapInto(asOf);
+  const res = {};
+  for (const [z, { prov, obs }] of Object.entries(byZone)) {
+    const upto = obs.filter((o) => d(o.date) <= d(asOf)).sort((a, b) => d(a.date) - d(b.date));
+    if (!upto.length) continue;               // zone not reported yet as of asOf
+    let prev = null, lastInc = null;
+    const newByDate = {};
+    const resurgEvents = [];
+    for (const o of upto) {
+      if (o.cases == null) continue;
+      let nc;
+      if (prev == null) { nc = o.cases; if (o.cases > 0) lastInc = o.date; }
+      else if (o.cases < prev) nc = 0;                 // correction
+      else {
+        nc = o.cases - prev;
+        if (nc > 0) {
+          if (lastInc && (d(o.date) - d(lastInc)) / DAY >= P.QUIET_DAYS && !gapInSpan(d(lastInc), d(o.date))) resurgEvents.push(o.date);
+          lastInc = o.date;
         }
-        lastInc = o.date;
       }
+      newByDate[o.date] = nc;
+      prev = o.cases;
     }
-    newByDate[o.date] = nc;
-    prev = o.cases;
-  }
-  const rolling = Object.entries(newByDate)
-    .filter(([dt]) => d(dt) >= lo && d(dt) <= d(last))
-    .reduce((s, [, v]) => s + v, 0);
-  const firstDate = obs.find((o) => o.cases > 0)?.date;
-  const daysSinceFirst = firstDate ? (d(last) - d(firstDate)) / DAY : null;
-
-  // resurgence signal if any such event is within RESURG_DAYS of the latest report
-  const resurgence = resurgEvents.some((e) => (d(last) - d(e)) / DAY <= P.RESURG_DAYS);
-
-  const flags = [];
-  let level = 'normal';
-  const na = lastStepGap > P.MAX_GAP;               // current window not assessable
-  if (na) {
-    level = 'na';
-  } else {
-    if (rolling >= P.RISE_CRIT) { level = 'critical'; flags.push('rise'); }
-    else if (rolling >= P.RISE_ALERT) { level = 'alert'; flags.push('rise'); }
-    if (daysSinceFirst != null && daysSinceFirst <= P.NEWZONE_DAYS) {
-      flags.push('newzone'); if (level === 'normal') level = 'alert';
+    const rolling = Object.entries(newByDate).filter(([dt]) => d(dt) >= lo && d(dt) <= d(asOf)).reduce((s, [, v]) => s + v, 0);
+    const firstDate = upto.find((o) => o.cases > 0)?.date;
+    if (!firstDate) continue;                 // no confirmed case yet as of asOf
+    const daysSinceFirst = (d(asOf) - d(firstDate)) / DAY;
+    const resurgence = resurgEvents.some((e) => (d(asOf) - d(e)) / DAY <= P.RESURG_DAYS);
+    const flags = [];
+    let level = 'normal';
+    if (stepGap > P.MAX_GAP) { level = 'na'; }
+    else {
+      if (rolling >= P.RISE_CRIT) { level = 'critical'; flags.push('rise'); }
+      else if (rolling >= P.RISE_ALERT) { level = 'alert'; flags.push('rise'); }
+      if (daysSinceFirst <= P.NEWZONE_DAYS) { flags.push('newzone'); if (level === 'normal') level = 'alert'; }
+      if (resurgence) { flags.push('resurgence'); if (level === 'normal') level = 'alert'; }
     }
-    if (resurgence) { flags.push('resurgence'); if (level === 'normal') level = 'alert'; }
+    res[z] = { p: prov, level, rolling, since: daysSinceFirst, flags };
   }
-  zones.push({ z, p: prov, level, rolling, since: daysSinceFirst, flags });
+  return res;
 }
+
+const cur = classifyAt(last);
+const prev = classifyAt(prevReport);
+const zones = Object.entries(cur).map(([z, v]) => ({ z, ...v }));
+
+// Zones that newly escalated to alert/critical vs the previous report (the "what's new").
+const rank = { none: 0, na: 0, normal: 1, alert: 2, critical: 3 };
+const escalated = zones
+  .filter((z) => (z.level === 'critical' || z.level === 'alert') && rank[z.level] > rank[(prev[z.z] || {}).level || 'none'])
+  .map((z) => ({ z: z.z, p: z.p, level: z.level, rolling: z.rolling, from: (prev[z.z] || {}).level || 'new' }))
+  .sort((a, b) => rank[b.level] - rank[a.level] || b.rolling - a.rolling);
 
 const order = { critical: 0, alert: 1, normal: 2, na: 3 };
 zones.sort((a, b) => order[a.level] - order[b.level] || b.rolling - a.rolling || a.z.localeCompare(b.z));
@@ -136,10 +142,10 @@ const indicators = [
 ];
 
 const result = {
-  asof: last, sitrep: lastSitrep,
+  asof: last, prevAsof: prevReport, sitrep: lastSitrep,
   params: P,
   counts, total: zones.length,
-  zones, indicators,
+  zones, escalated, indicators,
 };
 fs.writeFileSync(out, JSON.stringify(result));
-console.log(`EWS ${last} N°${lastSitrep}: critical ${counts.critical}, alert ${counts.alert}, normal ${counts.normal}, na ${counts.na} (of ${zones.length}); active indicators 3`);
+console.log(`EWS ${last} N°${lastSitrep}: critical ${counts.critical}, alert ${counts.alert}, normal ${counts.normal}, na ${counts.na} (of ${zones.length}); escalated since ${prevReport}: ${escalated.length}`);

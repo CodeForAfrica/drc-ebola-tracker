@@ -8,6 +8,7 @@ import raw from '@/data/tracker.json';
 import admin1 from '@/data/admin1.json';
 import facilitiesRaw from '@/data/facilities.json';
 import ewsRaw from '@/data/ews.json';
+import newsRaw from '@/data/outbreak_news.json';
 import { getLang, L } from '@/lib/i18n';
 
 export type NatRow = {
@@ -46,12 +47,22 @@ export const GEO = { zones: R.zgeo, africa: R.africa, provinces: R.provinces };
 /* Early-warning level per zone (automated signals; see scripts/ews.cjs). */
 export type EwsLevel = 'critical' | 'alert' | 'normal' | 'na';
 export const EWS = ewsRaw as unknown as {
-  asof: string; sitrep: string; counts: Record<EwsLevel, number>; total: number;
+  asof: string; prevAsof: string; sitrep: string; counts: Record<EwsLevel, number>; total: number;
   zones: { z: string; p: string; level: EwsLevel; rolling: number; since: number | null; flags: string[] }[];
+  escalated: { z: string; p: string; level: EwsLevel; rolling: number; from: string }[];
 };
 export const EWS_LEVEL: Record<string, EwsLevel> = Object.fromEntries(EWS.zones.map((z) => [z.z, z.level]));
 export const EWS_ZONE: Record<string, { level: EwsLevel; rolling: number; since: number | null; flags: string[] }> =
   Object.fromEntries(EWS.zones.map((z) => [z.z, z]));
+/* "What's new" for the Early-warning nav badge: zones that escalated to alert/critical
+   since the previous SitRep, and the press releases on the latest date. */
+const NEWS_META = newsRaw as unknown as { asof: string | null; latestCount: number; sitrep?: string };
+export const EWS_UPDATES = {
+  ewsAsof: EWS.asof,            // latest SitRep date (escalations are vs the previous report)
+  newsAsof: NEWS_META.asof,     // latest press-release date
+  escalated: EWS.escalated || [],
+  newReleaseCount: NEWS_META.latestCount || 0,
+};
 export const STR = R.strings;
 const STRFR = R.stringsFr ?? R.strings;
 /** a Methods coverage/mobility string in the active language (French from the config's T.fr) */
