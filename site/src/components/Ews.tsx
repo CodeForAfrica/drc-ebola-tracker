@@ -2,11 +2,13 @@
    series (src/data/ews.json, produced by scripts/ews.cjs — see early_warning/RULES.md).
    These are automated signals from reported SitRep counts with provisional thresholds,
    pending the epidemiology team's own indicators. No value is typed here. */
-import { BellRing, MapPinned, AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
+import { BellRing, MapPinned, AlertTriangle, Newspaper, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { LATEST, fmt, dateLong } from '@/lib/data';
+import { LATEST, fmt, dateLong, dateShort } from '@/lib/data';
 import { L } from '@/lib/i18n';
 import ews from '@/data/ews.json';
+import news from '@/data/outbreak_news.json';
 
 type Level = 'critical' | 'alert' | 'normal' | 'na';
 type ZoneRow = { z: string; p: string; level: Level; rolling: number; since: number | null; flags: string[] };
@@ -145,7 +147,74 @@ export function EwsView({ onShowMap }: { onShowMap: () => void }) {
           </ul>
         </div>
       </div>
+      <OutbreakNews />
+
       <p className="mt-6 text-[11px] text-ink-3">{L('Method: computed from the per-zone cumulative series by scripts/ews.cjs; see early_warning/RULES.md. Dates are report dates; only confirmed cases are used.', 'Méthode : calculé à partir de la série cumulée par zone par scripts/ews.cjs ; voir early_warning/RULES.md. Les dates sont des dates de rapport ; seuls les cas confirmés sont utilisés.')} · {L('Dashboard data', 'Données du tableau de bord')} N°{LATEST.s}.</p>
     </div>
+  );
+}
+
+/* ---------------- Epidemic press releases across Africa ---------------- */
+type NewsItem = { date: string; country: string; disease: string; authority: string; source_type: string; title: string; url: string };
+const NEWS = news as unknown as { asof: string | null; count: number; diseases: string[]; sources: string[]; items: NewsItem[] };
+const SRC: Record<string, { label: [string, string]; cls: string }> = {
+  'who-don': { label: ['WHO', 'OMS'], cls: 'bg-accent-soft text-accent' },
+  'africa-cdc': { label: ['Africa CDC', 'Africa CDC'], cls: 'bg-flow-in/15 text-flow-in' },
+  ministry: { label: ['Ministry', 'Ministère'], cls: 'bg-warn/15 text-warn' },
+};
+
+function OutbreakNews() {
+  const [disease, setDisease] = useState('all');
+  const [source, setSource] = useState('all');
+  const [all, setAll] = useState(false);
+  const filtered = NEWS.items.filter((i) => (disease === 'all' || i.disease === disease) && (source === 'all' || i.source_type === source));
+  const shown = all ? filtered : filtered.slice(0, 12);
+  const selCls = 'h-8 rounded-full border border-rule bg-paper px-3 text-[12.5px] text-ink';
+  return (
+    <section className="mt-6 rounded-2xl border border-rule p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-ink"><Newspaper className="h-5 w-5 text-ink-3" /><p className="font-semibold">{L('Epidemic press releases across Africa', 'Communiqués épidémiques en Afrique')}</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label={L('Disease', 'Maladie')} value={disease} onChange={(e) => { setDisease(e.target.value); setAll(false); }} className={selCls}>
+            <option value="all">{L('All diseases', 'Toutes les maladies')}</option>
+            {NEWS.diseases.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select aria-label={L('Source', 'Source')} value={source} onChange={(e) => { setSource(e.target.value); setAll(false); }} className={selCls}>
+            <option value="all">{L('All sources', 'Toutes les sources')}</option>
+            {NEWS.sources.map((s) => <option key={s} value={s}>{L(SRC[s]?.label[0] || s, SRC[s]?.label[1] || s)}</option>)}
+          </select>
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-ink-3">{L('Official outbreak communications (WHO Disease Outbreak News, Africa CDC, national ministries) — a cross-reference across African countries, not tracker figures. Each links to its source.', 'Communiqués officiels (Bulletins d’information sur les flambées de l’OMS, Africa CDC, ministères nationaux) — un recoupement à l’échelle du continent, non des chiffres du tracker. Chacun renvoie à sa source.')}</p>
+
+      {shown.length ? (
+        <ul className="mt-4 divide-y divide-rule">
+          {shown.map((i) => {
+            const src = SRC[i.source_type] || { label: [i.authority, i.authority], cls: 'bg-paper-3 text-ink-2' };
+            return (
+              <li key={i.url} className="py-2.5">
+                <a href={i.url} target="_blank" rel="noopener" className="group flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${src.cls}`}>{L(src.label[0], src.label[1])}</span>
+                      <span className="rounded bg-paper-3 px-1.5 py-0.5 text-[10px] font-medium text-ink-2">{i.disease}</span>
+                      <span className="text-[11px] text-ink-3">{i.country}</span>
+                    </span>
+                    <span className="mt-1 block text-[13.5px] text-ink group-hover:text-accent">{i.title}<ExternalLink className="ml-1 inline h-3 w-3 align-baseline opacity-0 group-hover:opacity-70" aria-hidden /></span>
+                    <span className="text-[11px] text-ink-3">{i.authority}</span>
+                  </span>
+                  <span className="num flex-none whitespace-nowrap pt-0.5 font-mono text-[11.5px] text-ink-3">{dateShort(i.date)}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="mt-4 text-sm text-ink-2">{L('No releases match this filter.', 'Aucun communiqué ne correspond à ce filtre.')}</p>}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {filtered.length > 12 && <button onClick={() => setAll(!all)} className="text-xs font-medium text-accent hover:underline">{all ? L('Show less', 'Voir moins') : L(`Show all ${filtered.length}`, `Voir les ${filtered.length}`)}</button>}
+        <span className="flex items-center gap-1.5 text-[11px] text-warn"><AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden />{L('Official sources; verify against WHO before publishing.', 'Sources officielles ; vérifier auprès de l’OMS avant publication.')}</span>
+      </div>
+    </section>
   );
 }
