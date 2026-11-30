@@ -39,8 +39,10 @@ const byUrl = new Map();
 for (const r of all) if (!byUrl.has(r.url)) byUrl.set(r.url, r); // first wins; manual is read last, so auto takes precedence on a shared URL
 const items = [...byUrl.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, LIMIT);
 
+const latest = items[0] ? items[0].date : null;
 const result = {
-  asof: items[0] ? items[0].date : null,
+  asof: latest,
+  latestCount: items.filter((r) => r.date === latest).length, // releases on the most recent date (for the nav badge)
   count: items.length,
   diseases: [...new Set(items.map((r) => r.disease))].sort(),
   sources: [...new Set(items.map((r) => r.source_type))],
