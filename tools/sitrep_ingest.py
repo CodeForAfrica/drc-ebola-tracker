@@ -25,6 +25,16 @@ class Stop(Exception):
     """A gate that later gates depend on failed (its FAIL is already recorded): the run stops there."""
 
 
+def table_norm(l):
+    """Normalise spacing in a table line (N°197): '42,4 %' -> '42,4%', '( 61,5 % )' -> '(61,5%)', '8/13(61,5%)' ->
+    '8/13 (61,5%)', '8 / 13' -> '8/13'. Spacing only: the digits and their order are unchanged."""
+    l = re.sub(r'(\d)\s+%', r'\1%', l)                 # space(s) before '%'
+    l = re.sub(r'\(\s+', '(', l); l = re.sub(r'\s+\)', ')', l)   # inside parentheses
+    l = re.sub(r'(?<=\S)\(', ' (', l); l = re.sub(r'\)(?=[^\s.,;:])', ') ', l)   # one space around them
+    l = re.sub(r'(\d)\s*/\s*(\d)', r'\1/\2', l)        # around the '/' of a zone count
+    return re.sub(r'  +', ' ', l)
+
+
 def file_status(name):
     """provisional / final / unknown from the PDF file name (skill, step 3). A draft marker wins."""
     stem = os.path.splitext(os.path.basename(name))[0]
@@ -92,6 +102,14 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     text = '\n'.join(pg.extract_text() or '' for pg in pdfplumber.open(pdf).pages)
     text = text.replace('\xa0', ' ').replace('\u202f', ' ')   # no-break and narrow no-break spaces in figures
     L = [l.strip() for l in text.split('\n')]
+    # Table spacing (N°197, '42,4 %'; INSP keeps varying it): in every table the parser reads (Tableau 1 to the end of
+    # Tableau 3) the spacing around '%', parentheses and the '/' of zone counts is normalised before any table regex runs.
+    # Formatting only: no digit is added, dropped or moved, and every gate reads the same values as before.
+    tb1 = next((i for i, l in enumerate(L) if l.startswith('Tableau 1')), None)
+    tb3 = next((i for i, l in enumerate(L) if l.startswith('Tableau 3')), None)
+    tbe = next((i for i in range(tb3, len(L)) if L[i].startswith(('Figure 1', 'Tableau 4'))), len(L)) if tb3 is not None else None
+    if tb1 is not None and tbe is not None:
+        L[tb1:tbe] = [table_norm(l) for l in L[tb1:tbe]]
 
     MONTHS = dict(janvier=1, février=2, mars=3, avril=4, mai=5, juin=6, juillet=7, août=8,
                   septembre=9, octobre=10, novembre=11, décembre=12)
@@ -609,7 +627,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         LL = [l.strip() for l in tx.split('\n')]
         a = next(i for i, l in enumerate(LL) if l.startswith('Tableau 3'))
         b = next(i for i in range(a, len(LL)) if T3_END(LL[i]))
-        TL = LL[a:b]
+        TL = [table_norm(l) for l in LL[a:b]]   # same table spacing as the report being read
         nc = t3_ncols(TL)
         t3_total_above(TL)
         t3_join_wrapped(TL)
