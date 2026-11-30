@@ -164,28 +164,21 @@ const SRC: Record<string, { label: [string, string]; cls: string }> = {
 };
 
 function OutbreakNews() {
-  const [disease, setDisease] = useState('all');
   const [source, setSource] = useState('all');
   const [all, setAll] = useState(false);
-  const filtered = NEWS.items.filter((i) => (disease === 'all' || i.disease === disease) && (source === 'all' || i.source_type === source));
+  const filtered = NEWS.items.filter((i) => source === 'all' || i.source_type === source);
   const shown = all ? filtered : filtered.slice(0, 12);
   const selCls = 'h-8 rounded-full border border-rule bg-paper px-3 text-[12.5px] text-ink';
   return (
     <section className="mt-6 rounded-2xl border border-rule p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-ink"><Newspaper className="h-5 w-5 text-ink-3" /><p className="font-semibold">{L('Epidemic press releases across Africa', 'Communiqués épidémiques en Afrique')}</p></div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label={L('Disease', 'Maladie')} value={disease} onChange={(e) => { setDisease(e.target.value); setAll(false); }} className={selCls}>
-            <option value="all">{L('All diseases', 'Toutes les maladies')}</option>
-            {NEWS.diseases.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <select aria-label={L('Source', 'Source')} value={source} onChange={(e) => { setSource(e.target.value); setAll(false); }} className={selCls}>
-            <option value="all">{L('All sources', 'Toutes les sources')}</option>
-            {NEWS.sources.map((s) => <option key={s} value={s}>{L(SRC[s]?.label[0] || s, SRC[s]?.label[1] || s)}</option>)}
-          </select>
-        </div>
+        <div className="flex items-center gap-2 text-ink"><Newspaper className="h-5 w-5 text-ink-3" /><p className="font-semibold">{L('Ebola press releases across Africa', 'Communiqués Ebola en Afrique')}</p></div>
+        <select aria-label={L('Source', 'Source')} value={source} onChange={(e) => { setSource(e.target.value); setAll(false); }} className={selCls}>
+          <option value="all">{L('All sources', 'Toutes les sources')}</option>
+          {NEWS.sources.map((s) => <option key={s} value={s}>{L(SRC[s]?.label[0] || s, SRC[s]?.label[1] || s)}</option>)}
+        </select>
       </div>
-      <p className="mt-1 text-xs text-ink-3">{L('Official outbreak communications (WHO Disease Outbreak News, Africa CDC, national ministries) — a cross-reference across African countries, not tracker figures. Each links to its source.', 'Communiqués officiels (Bulletins d’information sur les flambées de l’OMS, Africa CDC, ministères nationaux) — un recoupement à l’échelle du continent, non des chiffres du tracker. Chacun renvoie à sa source.')}</p>
+      <p className="mt-1 text-xs text-ink-3">{L('Official Ebola outbreak communications (WHO Disease Outbreak News, Africa CDC, national ministries) across African countries — a cross-reference, not tracker figures. Each links to its source.', 'Communiqués officiels sur Ebola (Bulletins d’information sur les flambées de l’OMS, Africa CDC, ministères nationaux) à l’échelle de l’Afrique — un recoupement, non des chiffres du tracker. Chacun renvoie à sa source.')}</p>
 
       {shown.length ? (
         <ul className="mt-4 divide-y divide-rule">
@@ -197,7 +190,6 @@ function OutbreakNews() {
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${src.cls}`}>{L(src.label[0], src.label[1])}</span>
-                      <span className="rounded bg-paper-3 px-1.5 py-0.5 text-[10px] font-medium text-ink-2">{i.disease}</span>
                       <span className="text-[11px] text-ink-3">{i.country}</span>
                     </span>
                     <span className="mt-1 block text-[13.5px] text-ink group-hover:text-accent">{i.title}<ExternalLink className="ml-1 inline h-3 w-3 align-baseline opacity-0 group-hover:opacity-70" aria-hidden /></span>
