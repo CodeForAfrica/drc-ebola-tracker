@@ -51,6 +51,10 @@ CASES = {
                      'banner cases/deaths 9065/4381 == Total 9066/4381', 'Tableau 1 Total == Tableau 2 Total']),
     151: dict(case="new-cases figure on the 'Total n/m' line"),
     153: dict(case="'612(15,3 %)' suspects narrative"),
+    154: dict(case="narrative names five transmitting provinces without Sud-Ubangi, whose Tableau 3 row has data "
+                   "('98 0 98 1 0 97 0 1 0', inside the narrative's 3 779 alerts): under the transmission rule (1 Dec 2026) a data "
+                   "row for an unlisted province is a stop; committed CSVs unchanged (suspects 545), open item in the skill",
+              fails=["every Tableau 3 row with data is a province the narrative lists as transmitting (not listed: ['Sud Ubangi'])"]),
     155: dict(case='eighth province Nord Ubangi; Wapinda announced with the province'),
     157: dict(case='page number inside the Tableau 3 Total block'),
     158: dict(case="'20octobre 2026' publication date"),
