@@ -59,11 +59,18 @@ sitrep,report_date,figure,provinces_not_reported
 177,2026-11-07,contact_tracing_pct,Sud-Ubangi
 181,2026-11-11,suspects_today,Haut-Uele
 181,2026-11-11,contact_tracing_pct,Sud-Ubangi
+182,2026-11-12,suspects_today,Haut-Uele
 182,2026-11-12,contact_tracing_pct,Bas-Uele;Sud-Ubangi
+184,2026-11-14,suspects_today,Nord-Ubangi
 184,2026-11-14,contact_tracing_pct,Sud-Ubangi
+185,2026-11-15,suspects_today,Haut-Uele
 185,2026-11-15,contact_tracing_pct,Sud-Ubangi
+186,2026-11-16,suspects_today,Haut-Uele
 186,2026-11-16,contact_tracing_pct,Sud-Ubangi
+187,2026-11-17,suspects_today,Haut-Uele
 187,2026-11-17,contact_tracing_pct,Sud-Ubangi
+189,2026-11-19,suspects_today,Haut-Uele
+190,2026-11-20,suspects_today,Haut-Uele
 190,2026-11-20,contact_tracing_pct,Sud-Ubangi
 191,2026-11-21,contact_tracing_pct,Sud-Ubangi
 192,2026-11-22,contact_tracing_pct,Sud-Ubangi
@@ -72,4 +79,6 @@ sitrep,report_date,figure,provinces_not_reported
 195,2026-11-25,contact_tracing_pct,Sud-Ubangi
 196,2026-11-26,contact_tracing_pct,Sud-Ubangi
 197,2026-11-27,contact_tracing_pct,Sud-Ubangi
+198,2026-11-28,suspects_today,Nord-Kivu
 198,2026-11-28,contact_tracing_pct,Sud-Ubangi
+199,2026-11-29,contact_tracing_pct,Sud-Ubangi

@@ -33,7 +33,9 @@ CASES = {
     128: dict(case='Sud-Ubangi ND with a 0 cell (ND share rule)'),
     131: dict(case="health zone 'Tshopo' inside Tshopo province; duplicate post"),
     136: dict(case='Tableau 3 row with a blank cell (Nord-Kivu)', flags=[ACCEPT_T3]),
-    138: dict(case='single-cell rule: suspects_today empty (table 347, narrative 334)'),
+    138: dict(case='single-cell rule: suspects_today empty (table 347, narrative 334). Full-width all-zero Haut-Uélé row and no named list of transmitting provinces: under the transmission rule (1 Dec 2026) the parser stops; committed CSVs '
+                   'unchanged (suspects already empty), open item in the skill',
+              fails=["all-zero Tableau 3 row Haut-Uélé '0 0 0 0 0 0 0 0 0': the narrative names no transmitting provinces to decide it by"]),
     139: dict(case="'1er octobre' report date"),
     140: dict(case="Tableau 1 Total numbers above 'Total'; Tshopo row received != alive + dead; 'A ventiler AN'; "
                    "Boma / Mangbetu wrapped name", flags=[ACCEPT_T3]),
@@ -94,20 +96,24 @@ CASES[181] = dict(case="Watsa new but not named as new (maintainer decision, 16 
                        "its name; single-cell rule on Tableau 3's validated cells (rows 365 + 159 = 524, Total and narrative "
                        "525): suspects empty; Sud-Ubangi '12 0 12 0 0 11 0 1 0' (investigated-columns rule)",
                   fails=["every zone name is already known or announced as new in this report (unknown: ['Watsa']; announced: [])"])
-CASES[182] = dict(case="short all-zero Tableau 3 row 'Haut-Uélé 0 0 0' read as 0 (Total = Σ other rows in every column)")
+CASES[182] = dict(case="transmission rule: Haut-Uélé '0 0 0' left out of the narrative's list -> ND, share 23 of N°180's 563 (4.09 %, N°181 ND and not reconciled, skipped) -> suspects kept (read as 0 under the 16 Nov rule; corrected 1 Dec 2026)")
 CASES[183] = dict(case="Tableau 3 name halves with the first half on the number line ('Haut- 82 1 83 …' / 'Uélé')")
-CASES[184] = dict(case="short all-zero Tableau 3 row 'Nord Ubangi 0 0 0 0' read as 0 (Total = Σ other rows in every column)")
+CASES[184] = dict(case="transmission rule: Nord-Ubangi '0 0 0 0' not listed -> ND, share 0 of N°183's 612 -> suspects kept (corrected 1 Dec 2026)")
 CASES[185] = dict(case="Tableau 2 zone footnote marker 'Lubunga 1 2** 200,0% 0 0 2 2' ('**En cours d’harmonisation'): "
-                       "deaths > cases accepted while footnoted (standing rule, 18 Nov 2026); Haut-Uélé short all-zero row")
-CASES[186] = dict(case="no contact-tracing sentence in the narrative: banner 81.6 kept, not cross-checked (maintainer decision, 18 Nov 2026); Lubunga 2 -> 0 deaths without the footnote, a correction (Tshopo 35 -> 33)")
+                       "deaths > cases accepted while footnoted (standing rule, 18 Nov 2026); Haut-Uélé '0 0 0 0' not listed -> ND, share 16 of N°184's 394 (4.06 %) -> suspects kept")
+CASES[186] = dict(case="no contact-tracing sentence in the narrative: banner 81.6 kept, not cross-checked (maintainer decision, 18 Nov 2026); Lubunga 2 -> 0 deaths without the footnote, a correction (Tshopo 35 -> 33); Haut-Uélé '0 0 0 0' not listed -> ND (4.06 %)")
 CASES[187] = dict(case="Tableau 3 runs straight into the alerts paragraph and Tableau 4 (figures moved above it); contact "
-                       "tracing reworded below Tableau 4 ('Le taux de suivi des contacts s’établit à 82,6 %'); Haut-Uélé short all-zero row")
+                       "tracing reworded below Tableau 4 ('Le taux de suivi des contacts s’établit à 82,6 %'); Haut-Uélé '0 0 0 0' not listed -> ND (4.06 %)")
 CASES[188] = dict(case="Tableau 3 ends at 'Tableau 4'; 'taux de suivi des contacts s’établit à 79,2 %'")
+CASES[189] = dict(case="transmission rule: Haut-Uélé '0 0 0 0' not listed -> ND, share 23 of N°188's 527 (4.36 %) -> suspects kept")
+CASES[190] = dict(case="transmission rule: Haut-Uélé '0 0 0 0' not listed -> ND (4.36 %) -> suspects kept")
 CASES[191] = dict(case="Tableau 2 'A ventiler 0 493 #DIV/0! 0': the '#DIV/0!' CFR cell read as NA on the A ventiler row only; "
                        "its 493 deaths reconcile with Ituri's subtotal (3804)")
 CASES[192] = dict(case="new zone announced as 'Une nouvelle zone de santé (Kibirizi, Nord-Kivu) a été touchée' "
                        "(zone and province in brackets); Kibirizi 1 / 1, Nord-Kivu 18/34, page 1 69 sur 178")
-CASES[193] = dict(case="short all-zero Tableau 3 row 'Nord Ubangi 0 0 0 0 0' read as 0; isolation 1161 as printed (2124 in N°192)")
+CASES[193] = dict(case="short all-zero Tableau 3 row 'Nord Ubangi 0 0 0 0 0' of a province the narrative lists as transmitting: read as 0 (Total = Σ other rows in every column); isolation 1161 as printed (2124 in N°192)")
+CASES[198] = dict(case="transmission rule: Nord-Kivu '0 0 0 0' not listed -> ND, share 282 of N°197's 529 (53.31 %) -> suspects_today empty (263 under the 16 Nov rule; corrected 1 Dec 2026)")
+CASES[199] = dict(case="Tableau 3 'Ituri 1 506 1506 149 1 357 0 149 68': two blank cells (deceased alerts, validated deceased); the printed cells fit one reading, blanks 0 from the row's own sums; suspects 342 = Total row = province rows = narrative. --accept-t3-row-anomaly for N°199 only (maintainer decision, 1 Dec 2026)", flags=[ACCEPT_T3])
 CASES[197] = dict(case="Tableau 1 'Haut-Uélé 3 576 244 42,4 % 8/13 (61,5 %)': space before '%' (table spacing normalised in "
                        "every table: '%', parentheses, the '/' of zone counts); 'corrigee' file name")
 FIRST = 126
@@ -163,6 +169,8 @@ FILENAMES = [
     ('SitRep_N195_25-11-2026_corrige_VF.pdf', 'final', 195, D_('2026-11-25')),
     ('SitRep_N196_26-11-2026_corrige_VF.pdf', 'final', 196, D_('2026-11-26')),
     ('SitRep_N197_27-11-2026_corrigee_VF.pdf', 'final', 197, D_('2026-11-27')),
+    ('SitRep_N198_28-11-2026_corrige_VF-2.pdf', 'final', 198, D_('2026-11-28')),
+    ('SitRep_N199_29-11-2026_corrige_VF.pdf', 'final', 199, D_('2026-11-29')),
 ]
 
 
