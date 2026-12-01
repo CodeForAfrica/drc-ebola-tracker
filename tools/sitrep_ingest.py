@@ -35,6 +35,28 @@ def table_norm(l):
     return re.sub(r'  +', ' ', l)
 
 
+T3_PROV_KEYS = {'hautuele': 'Haut-Uele', 'basuele': 'Bas-Uele', 'ituri': 'Ituri', 'nordkivu': 'Nord-Kivu', 'sudkivu': 'Sud-Kivu',
+                'sudubangi': 'Sud-Ubangi', 'nordubangi': 'Nord-Ubangi', 'tshopo': 'Tshopo'}
+
+
+def t3_transmitted(flat):
+    """The provinces the alerts narrative names as 'ayant transmis leurs données', as province codes; None when it
+    names none (it only counts them, as up to N°167). Forms: '(Bas-Uélé, Nord-Ubangi, … et Tshopo)' (N°168+),
+    ': Nord-Kivu, Ituri, … et Tshopo.' (N°154-156), 'Sud et Nord Ubangi' (N°178-183), 'Bas- Uélé' (N°169, 198).
+    Raises ValueError on a name that is not a province, so an unreadable list is a stop, never a guess."""
+    m = re.search(r"ayant transmis (?:leurs|ses) données\s*\(([^)]*)\)", flat) or \
+        re.search(r"ayant transmis (?:leurs|ses) données\s*:\s*([^.;]*?)\s*[.;]", flat)
+    if not m: return None
+    txt = re.sub(r'\b(Sud|Nord)\s+et\s+(Sud|Nord)[ -]Ubangi\b', r'\1-Ubangi, \2-Ubangi', m.group(1))
+    out = set()
+    for part in re.split(r',|\bet\b', txt):
+        k = re.sub(r'[^a-z]', '', part.lower().replace('é', 'e').replace('è', 'e'))
+        if not k: continue
+        if k not in T3_PROV_KEYS: raise ValueError(f'transmitting-provinces list: {part.strip()!r} is not a province ({m.group(1)!r})')
+        out.add(T3_PROV_KEYS[k])
+    return out
+
+
 def file_status(name):
     """provisional / final / unknown from the PDF file name (skill, step 3). A draft marker wins."""
     stem = os.path.splitext(os.path.basename(name))[0]
@@ -361,7 +383,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     # straight into the alerts paragraph and Tableau 4)
     T3_END = lambda l: l.startswith('Figure 1') or l.startswith('Tableau 4')
     t3end = first((i for i in range(t3, len(L)) if T3_END(L[i])), 'end of Tableau 3 ("Figure 1" or "Tableau 4") found')
-    prow, tot_tokens, in_total, nd_provs, zero_rows = [], [], False, [], []
+    prow, tot_tokens, in_total, nd_provs, zero_rows, t3_data = [], [], False, [], [], []
     T3L = L[t3:t3end]
     def t3_ncols(lines):
         """9 cells, or 10 from N°169: a 'Nombre de suspects non investigués' column after 'investigués'."""
@@ -418,13 +440,36 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         if mm and len(tk) == NCOL and 'NA' in tk and 'ND' not in tk and all(re.fullmatch(r'\d+|NA', x) for x in tk):
             # N°159 Nord-Ubangi '227 0 227 17 0 NA NA 17 3': classification pending, not ND. The printed cells count;
             # an NA cell contributes nothing to the Total (maintainer decision, 22 Oct 2026). Never filled.
-            log(f'FLAG Tableau 3 {mm.group(1)} prints NA cells (not ND): {mm.group(2)}'); prow.append(' '.join('0' if x == 'NA' else x for x in tk)); continue
-        if mm and 0 < len(tk) < NCOL and set(tk) == {'0'}:
-            # N°182 Haut-Uélé '0 0 0', N°184 Nord-Ubangi '0 0 0 0': a short all-zero row for a province the narrative
-            # leaves out. Standing rule (maintainer decision, 16 Nov 2026): it reads as 0, not ND (ND is only what INSP
-            # prints as ND), and only when the Total row equals the sum of the other rows in every column (checked below).
-            zero_rows.append(f'{mm.group(1)} {mm.group(2)}'); continue
-        if mm: prow.append(mm.group(2))
+            log(f'FLAG Tableau 3 {mm.group(1)} prints NA cells (not ND): {mm.group(2)}'); prow.append(' '.join('0' if x == 'NA' else x for x in tk)); t3_data.append(mm.group(1)); continue
+        if mm and 0 < len(tk) <= NCOL and set(tk) == {'0'}:
+            # An all-zero row, short ('Haut-Uélé 0 0 0', N°182) or full: decided after the loop by the narrative's list of
+            # provinces 'ayant transmis leurs données' (rule of 1 Dec 2026, below).
+            zero_rows.append((mm.group(1), mm.group(2))); continue
+        if mm: prow.append(mm.group(2)); t3_data.append(mm.group(1))
+    # Transmission rule (maintainer decision, 1 Dec 2026; replaces the short all-zero rule of 16 Nov 2026). A province the
+    # narrative leaves out of its list of provinces "ayant transmis leurs données" is not reported for Tableau 3,
+    # whatever its row prints (zeros, short or blank): it is ND (nd.sus, excluded from the Total, ND share rule below). A
+    # Tableau 3 row reads as 0 only when the narrative lists that province as having transmitted; a short all-zero row is
+    # then accepted only when the Total row equals the other rows in every column (checked below). History: under the
+    # 16 Nov rule N°182, 184-187, 189, 190 and 198 read such rows as 0 without nd.sus; they were corrected on 1 Dec 2026.
+    try:
+        transmitted = t3_transmitted(re.sub(r'\s+', ' ', text))
+    except ValueError as e:
+        transmitted = None; gate(False, str(e))
+    if transmitted is not None:
+        log(f'Tableau 3 narrative: provinces ayant transmis leurs données {sorted(transmitted)}')
+        odd = [p for p in t3_data if PROV[p] not in transmitted]
+        gate(not odd, f'every Tableau 3 row with data is a province the narrative lists as transmitting (not listed: {odd})')
+    zero_short = []
+    for name, cells in zero_rows:
+        if transmitted is None:
+            gate(False, f'all-zero Tableau 3 row {name} {cells!r}: the narrative names no transmitting provinces to decide it by')
+        elif PROV[name] in transmitted:
+            if len(cells.split()) == NCOL: prow.append(cells)            # full row of zeros, listed: an ordinary row
+            else: zero_short.append(f'{name} {cells}')
+        else:
+            nd_provs.append(name)
+            log(f'FLAG Tableau 3 {name} {cells!r}: not in the narrative\'s list of transmitting provinces -> ND (transmission rule)')
     def splits(toks, k):
         if k == 0: return [[]] if not toks else []
         out = []
@@ -552,6 +597,46 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         log(f'ANOMALY (accepted by --accept-t3-row-anomaly): rows {anomalies}; province validated sums {pv}; '
               f'{len(rel)} Total-row reading(s) agree, validated suspects {vals}')
         fails.remove(next(f for f in fails if f.startswith('Tableau 3 Total')))
+        if not vals and len(anomalies) == 1 and NCOL == 9:
+            # N°199 (per-run maintainer decision, 1 Dec 2026; never a default): 'Ituri 1 506 1506 149 1 357 0 149 68' prints
+            # seven cells for nine columns (thousands groups intact). A reading places the printed cells, in order, into
+            # the columns left after removing one or two blank ones, so that every printed cell equals the Total row
+            # minus the other rows in that column. Each blank cell must also follow from the row's own printed cells
+            # (alive + dead = total; when the Total row shows every alert verified, validated + invalidated = total), so
+            # the province rows confirm it independently of the Total. Exactly one reading is accepted; nothing is
+            # written for the row itself (only suspects_today, which the Total row and the narrative must also give).
+            toks = anomalies[0].split()
+            tots = [t for t in splitn(tot_tokens) if okrow(t)]
+            found = set()
+            for T in tots:
+                allver = T[3] + T[4] + T[5] + T[6] == T[2]
+                for combo in itertools.product(*provcols):
+                    tg = [T[j] - sum(c[j] for c in combo) for j in range(9)]
+                    if not okrow(tg) or tg[0] + tg[1] != tg[2]: continue
+                    for m in (8, 7):
+                        for grp in splits(toks, m):
+                            for miss in itertools.combinations(range(9), 9 - m):
+                                pos = [j for j in range(9) if j not in miss]
+                                if any(grp[i] != tg[p] for i, p in enumerate(pos)): continue
+                                def own(j):   # the blank cell from the row's own printed cells
+                                    if j in (0, 1, 2) and not ({0, 1, 2} - {j}) & set(miss):
+                                        return tg[2] - tg[1 - j] if j < 2 else tg[0] + tg[1]
+                                    if j in (3, 4, 5, 6) and allver and 2 not in miss and not ({3, 4, 5, 6} - {j}) & set(miss):
+                                        return tg[2] - sum(tg[k] for k in (3, 4, 5, 6) if k != j)
+                                    return None
+                                if all(own(j) == tg[j] for j in miss):
+                                    found.add((tuple(tg), miss, tuple(T)))
+            log(f'ANOMALY (--accept-t3-row-anomaly, blank cells): row {anomalies[0]!r}; readings '
+                f'{[(list(r), [j + 1 for j in mi]) for r, mi, _ in sorted(found)]}')
+            gate(len(found) == 1, f'accepted anomaly: the row\'s printed cells fit exactly one reading ({len(found)})')
+            if len(found) == 1:
+                rw, mi, T = next(iter(found))
+                pvv = {sum(c[3] + c[4] for c in combo) + rw[3] + rw[4] for combo in itertools.product(*provcols)}
+                log(f'  blank column(s) {[j + 1 for j in mi]} = {[rw[j] for j in mi]} from the row\'s own cells; '
+                    f'province rows validated {sorted(pvv)}, Total row {T[3]} + {T[4]} = {T[3] + T[4]}, narrative {narr}')
+                gate(pvv == {T[3] + T[4]} and narr == T[3] + T[4],
+                     'accepted anomaly: validated suspects confirmed by the Total row, the province rows and the narrative')
+                vals = [T[3] + T[4]]; rel = [list(T)]
         gate(len(vals) == 1, f'accepted anomaly: validated suspects unique {vals}')
         colsum = rel[0] if len(vals) == 1 else None
     if colsum is None and not anomalies and accept_t3_row_anomaly and not inv_rule_accept:
@@ -574,10 +659,10 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             a, b = next(iter(pvs)); colsum = [None, None, None, a, b, None, None, None, None]
     elif anomalies and accept_t3_row_anomaly and colsum is not None and not inv_rule_accept:
         gate(narr == colsum[3] + colsum[4], f'accepted row anomaly: validated suspects {colsum[3] + colsum[4]} == narrative {narr}')
-    if zero_rows:
+    if zero_short:
         full = colsum is not None and colsum[0] is not None and t3_soft is None
-        gate(full, f'short all-zero Tableau 3 row(s) {zero_rows} read as 0: Total row = Σ other province rows in every column')
-        if full: log(f'FLAG Tableau 3 short all-zero row(s) read as 0, not ND (Total row = Σ other rows in every column): {zero_rows}')
+        gate(full, f'short all-zero Tableau 3 row(s) {zero_short} of listed provinces read as 0: Total row = Σ other province rows in every column')
+        if full: log(f'FLAG Tableau 3 short all-zero row(s) of provinces the narrative lists as transmitting read as 0 (Total row = Σ other rows in every column): {zero_short}')
     suspects = colsum[3] + colsum[4] if colsum else None
     if nd_provs: log(f'FLAG Tableau 3 provinces not reporting (all cells ND, excluded from the Total): {nd_provs}')
     # Single-cell rule (maintainer decision, N°138): a table-vs-narrative disagreement on a field that feeds
@@ -628,6 +713,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         a = next(i for i, l in enumerate(LL) if l.startswith('Tableau 3'))
         b = next(i for i in range(a, len(LL)) if T3_END(LL[i]))
         TL = [table_norm(l) for l in LL[a:b]]   # same table spacing as the report being read
+        trans = t3_transmitted(re.sub(r'\s+', ' ', tx))
         nc = t3_ncols(TL)
         t3_total_above(TL)
         t3_join_wrapped(TL)
@@ -644,6 +730,9 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             if not mm: continue
             pv, tk = PROV[mm.group(1)], mm.group(2).split()
             if len(tk) == nc and tk.count('ND') >= nc - 2 and set(tk) <= {'ND', 'NA', '0'}: out[pv] = None; continue
+            if 0 < len(tk) <= nc and set(tk) == {'0'}:   # all-zero row: the transmission rule, as for the report read
+                if trans is None: raise ValueError(f'{os.path.basename(path)}: all-zero Tableau 3 row {pv} and no list of transmitting provinces')
+                out[pv] = 0 if pv in trans else None; continue
             if len(tk) == nc and all(re.fullmatch(r'\d+|NA', x) for x in tk):          # every cell printed (N°159 Nord-Ubangi has NA)
                 out[pv] = int(tk[3]) + int(tk[4]); continue
             vals = {c[3] + c[4] for c in splitn(tk, nc) if okrow(c)} if all(x.isdigit() for x in tk) else set()
@@ -654,7 +743,9 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         nat = sum(v for v in out.values() if v is not None)
         if not any(t[3] + t[4] == nat for t in splitn(tot, nc) if t[7] <= t[3] + t[4]) and \
                 not any(t[3] + t[4] == nat for t in splitn(tot, nc, inv=False) if okcore(t)):   # investigated-columns rule
-            raise ValueError(f'{os.path.basename(path)}: Tableau 3 province rows ({nat}) do not match the Total row')
+            # rows that do not reconcile with the Total (N°181, single-cell rule): only its ND provinces can be used
+            # (to look further back); a value from this report is never used (checked by the caller)
+            return out, None
         return out, nat
     def prior_pdf(name):
         """The earlier report's PDF by its source_pdf name: next to this PDF, in ./prior/, or fetched from insp.cd."""
@@ -685,6 +776,8 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             rows, nat = cache[k]
             for pv in sorted(todo):
                 if rows.get(pv) is not None:
+                    if nat is None:
+                        gate(False, f'ND share rule: N°{k} has a {pv} row but its Tableau 3 rows do not match its Total row'); todo.discard(pv); continue
                     nd_share.append((pv, k, rows[pv], nat)); share += rows[pv] / nat; todo.discard(pv)
         gate(not todo, f'ND share rule: last report with a Tableau 3 row found for every ND province (missing {sorted(todo)})')
         for pv, k, v, nat in nd_share: log(f'  ND share: {pv} {v} of N°{k}\'s {nat} = {v / nat * 100:.2f} %')
