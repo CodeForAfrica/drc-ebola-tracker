@@ -9,7 +9,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Area, AreaChart, ReferenceArea, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ArrowDown, ArrowRight, BellRing, Map as MapIcon } from 'lucide-react';
-import { COUNTRIES, GEO, LATEST, MOB, PROV, ZONES, cname, fmt, dateShort, dateLong } from '@/lib/data';
+import { COUNTRIES, GEO, LATEST, MOB, PROV, ZONES, cname, fmt, dateShort } from '@/lib/data';
 import { buildSteps, PHASES, FIRST, ZONES_OVER_TIME, phaseOf, type Step, type MapSpec, type Hud } from '@/lib/briefing';
 import { L as T } from '@/lib/i18n';
 import type { Route } from '@/components/TopNav';
@@ -48,9 +48,9 @@ function buildScenes(STEPS: Step[]): Scene[] {
   const f = (c: 1 | 2 | 3) => STEPS.find((s) => s.chapter === c)!;
   return [
     { kind: 'intro', map: { mode: 'spread', phase: 4, highlight: [], focus: ALL_ZONES } },
-    { kind: 'chapter', n: 1, title: chapLabel(1), line: T('Each health zone lights up on the date of the first SitRep that lists it with a confirmed case.', 'Chaque zone de santé s’allume à la date du premier SitRep qui la mentionne avec un cas confirmé.'), map: { ...f(1).map, highlight: [] }, hud: f(1).hud, range: f(1).range },
+    { kind: 'chapter', n: 1, title: chapLabel(1), line: T('Each health zone is highlighted on the date of the first SitRep that lists it with a confirmed case.', 'Chaque zone de santé est mise en évidence à la date du premier SitRep qui la mentionne avec un cas confirmé.'), map: { ...f(1).map, highlight: [] }, hud: f(1).hud, range: f(1).range },
     ...STEPS.filter((s) => s.chapter === 1).map((step) => ({ kind: 'step' as const, step })),
-    { kind: 'chapter', n: 2, title: chapLabel(2), line: T('Estimated relocations between health zones in April 2026: where an outbreak can travel.', 'Déplacements estimés entre zones de santé en avril 2026 : par où une épidémie peut voyager.'), map: { ...f(2).map, highlight: [] }, hud: f(2).hud },
+    { kind: 'chapter', n: 2, title: chapLabel(2), line: T('Estimated movement between health zones in April 2026: possible outbreak transmission.', 'Déplacements estimés entre zones de santé en avril 2026 : transmission possible de l’épidémie.'), map: { ...f(2).map, highlight: [] }, hud: f(2).hud },
     ...STEPS.filter((s) => s.chapter === 2).map((step) => ({ kind: 'step' as const, step })),
     { kind: 'chapter', n: 3, title: chapLabel(3), line: T('The virus reached neighbouring countries. Each reports to its own health ministry — here they are, in the order they were first affected.', 'Le virus a atteint des pays voisins. Chacun déclare à son propre ministère de la santé — les voici, dans l’ordre où ils ont été touchés.'), map: { ...f(3).map, highlight: [] }, hud: f(3).hud },
     ...STEPS.filter((s) => s.chapter === 3).map((step) => ({ kind: 'step' as const, step })),
@@ -308,8 +308,7 @@ export function Briefing({ go }: { go: (r: Route) => void }) {
             {s.kind === 'intro' && <Intro countries={countries} onStart={() => jump(1)} />}
             {s.kind === 'chapter' && (
               <div className="pointer-events-auto w-full max-w-[27rem] rounded-3xl bg-[#08125C] p-7 text-white shadow-2xl ring-1 ring-white/10 md:p-8 lg:ml-6">
-                <p className="text-[64px] font-extrabold leading-none tracking-tighter text-white/25 md:text-[88px]">0{s.n}</p>
-                <h2 className="-mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">{s.title}</h2>
+                <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{s.title}</h2>
                 <p className="mt-3 font-serif text-[15px] font-light leading-relaxed text-white/85">{s.line}</p>
               </div>
             )}
@@ -327,8 +326,8 @@ function Intro({ countries, onStart }: { countries: number; onStart: () => void 
   return (
     <div className="pointer-events-auto max-w-[40rem] py-10 lg:ml-6">
       <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-accent">Code for Africa · {T('Briefing', 'Récit')} · SitRep N°{LATEST.s}</p>
-      <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink md:text-[4rem]">{T('How Bundibugyo spread across DR Congo, and where people move', 'Comment Bundibugyo s’est propagée en RD Congo, et où les gens se déplacent')}</h1>
-      <p className="mt-5 max-w-[34rem] font-serif text-[16px] font-light leading-relaxed text-ink-2 md:text-[17px]">{T('Six months of situation reports, zone by zone, and the movement between them. Scroll: the map follows the story.', 'Six mois de rapports de situation, zone par zone, et les déplacements entre elles. Faites défiler : la carte suit le récit.')}</p>
+      <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink md:text-[4rem]">{T('How the Bundibugyo virus spread and the related human traffic', 'Comment le virus Bundibugyo s’est propagé et les déplacements humains associés')}</h1>
+      <p className="mt-5 max-w-[34rem] font-serif text-[16px] font-light leading-relaxed text-ink-2 md:text-[17px]">{T('Six months of zone by zone situation reports, and the movement between locations. Scroll below for the story.', 'Six mois de rapports de situation zone par zone, et les déplacements entre les lieux. Faites défiler pour découvrir le récit.')}</p>
       <dl className="mt-8 grid max-w-[34rem] grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
         {([[T('Confirmed cases', 'Cas confirmés'), LATEST.c, 'text-case'], [T('Health zones', 'Zones de santé'), zones, 'text-ink'], [T('Provinces', 'Provinces'), PROV.length, 'text-ink'], [T('Active countries', 'Pays actifs'), countries, 'text-death']] as const).map(([l, v, c]) => (
           <div key={l} className="border-l-[3px] border-accent pl-3"><dd><Count value={v} className={`text-[1.75rem] font-extrabold leading-none tracking-tight ${c}`} /></dd><dt className="mt-1 text-[11px] font-semibold text-ink-3">{l}</dt></div>
@@ -337,7 +336,6 @@ function Intro({ countries, onStart }: { countries: number; onStart: () => void 
       <button onClick={onStart} className="mt-10 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:translate-y-0.5">
         {T('Start the briefing', 'Commencer le récit')} <ArrowDown className="h-4 w-4 motion-safe:animate-bounce" />
       </button>
-      <p className="mt-6 text-[11px] text-ink-3">INSP SitRep N°{LATEST.s}, {dateLong(LATEST.d)} · Flowminder / Vodacom, {T('April 2026', 'avril 2026')} · {T('Verify against WHO before publishing.', 'Vérifier auprès de l’OMS avant publication.')}</p>
     </div>
   );
 }
@@ -361,7 +359,7 @@ function StepCard({ step, active }: { step: Step; active: boolean }) {
 function Outro({ go }: { go: (r: Route) => void }) {
   return (
     <div className="pointer-events-auto max-w-[36rem] lg:ml-6">
-      <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-accent">{T('What next', 'Et ensuite')}</p>
+      <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-accent">{T('Next Steps', 'Prochaines étapes')}</p>
       <h2 className="mt-3 text-[2.2rem] font-extrabold leading-[1.05] tracking-[-0.04em] text-ink md:text-[3rem]">{T('Explore every zone, or follow the early-warning work', 'Explorez chaque zone, ou suivez les travaux d’alerte précoce')}</h2>
       <p className="mt-4 font-serif text-[15.5px] font-light leading-relaxed text-ink-2">{T('The map has cases, rates, deaths and the full mobility flows for each zone. Early-warning levels appear once the epidemiology team sets indicators and thresholds.', 'La carte présente les cas, les taux, les décès et l’ensemble des flux de mobilité pour chaque zone. Les niveaux d’alerte précoce apparaîtront une fois les indicateurs et les seuils définis par l’équipe d’épidémiologie.')}</p>
       <div className="mt-7 flex flex-wrap gap-3">

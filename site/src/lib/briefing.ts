@@ -6,7 +6,7 @@
    needs a Francophone review before publishing (TODO_KIKI).
    ========================================================================== */
 import firstRaw from '@/data/firstListed.json';
-import { COUNTRIES, MOB, ZONES, PROV, LATEST, cname, fmt, dateShort, dateLong } from '@/lib/data';
+import { COUNTRIES, MOB, ZONES, LATEST, cname, fmt, dateShort, dateLong } from '@/lib/data';
 import { L } from '@/lib/i18n';
 
 type First = { d: string; src: string; after: string | null; atStart?: boolean };
@@ -14,6 +14,11 @@ export const FIRST = firstRaw as Record<string, First>;
 const byZone = Object.fromEntries(ZONES.map((z) => [z.z, z]));
 const list = (xs: string[], n = 6) => (xs.length <= n ? xs.join(', ') : `${xs.slice(0, n).join(', ')} ${L('and', 'et')} ${xs.length - n} ${L('more', 'de plus')}`);
 const andj = (xs: string[]) => xs.join(L(' and ', ' et '));
+/* spell out a country source's ministry abbreviation on display, keeping the abbreviation in brackets
+   (FMoH before MoH, since MoH is a substring); the config's short `src` label is left unchanged */
+const srcLong = (src: string) => src
+  .replace(/\bFMoH\b/, L('Federal Ministry of Health and Social Welfare (FMoH)', 'Ministère fédéral de la Santé et des Affaires sociales (FMoH)'))
+  .replace(/\bMoH\b/, L('Ministry of Health (MoH)', 'Ministère de la Santé (MoH)'));
 
 export type FlowSpec = { from: string; to: string; v: number; kind: 'in' | 'out' };
 export type MapSpec = {
@@ -80,7 +85,8 @@ function spreadSteps(): Step[] {
       : newProv.length ? L(`Reaching ${andj(newProv.map(([p]) => p))}`, `Jusqu’à ${andj(newProv.map(([p]) => p))}`)
       : L(`More zones in ${andj(where)}`, `Plus de zones en ${andj(where)}`);
     const hud: Hud = { a: { label: L('Health zones listed', 'Zones de santé inscrites'), value: total }, b: { label: L('Provinces reached', 'Provinces atteintes'), value: provs, of: 26 } };
-    return { id: `s${i}`, chapter: 1 as const, kicker: `${i + 1} / ${PHASES.length} · ${phaseLabel(ph.label)} 2026`, title, body, note, hud, range: [ph.from, last ? LATEST.d : ph.to] as [string, string], map: { mode: 'spread' as const, phase: i, highlight: fresh.filter((z) => byZone[z]).slice(0, 12), focus: fresh.filter((z) => byZone[z]).length ? fresh.filter((z) => byZone[z]) : ['Bunia'] } };
+    /* the chart's highlight band runs through August–September; the final card (October–November) carries none */
+    return { id: `s${i}`, chapter: 1 as const, kicker: `${phaseLabel(ph.label)} 2026`, title, body, note, hud, range: last ? undefined : [ph.from, ph.to] as [string, string], map: { mode: 'spread' as const, phase: i, highlight: fresh.filter((z) => byZone[z]).slice(0, 12), focus: fresh.filter((z) => byZone[z]).length ? fresh.filter((z) => byZone[z]) : ['Bunia'] } };
   });
 }
 
@@ -106,7 +112,6 @@ function mobilitySteps(): Step[] {
     { id: 'm0', chapter: 2, kicker: kick, title: L(`Movement concentrates in ${HUBS.length} hubs`, `Le mouvement se concentre dans ${HUBS.length} pôles`),
       body: L(`${list(HUBS)} account for the most estimated movement in and out. ${HUBS.map((z) => `${z}: ${fmt(totalMob(z))}`).join(' · ')} relocations. Each also reports confirmed cases: ${HUBS.map((z) => `${z} ${fmt(byZone[z].c)}`).join(', ')}.`,
         `${list(HUBS)} concentrent le plus de mouvement estimé, entrant et sortant. ${HUBS.map((z) => `${z} : ${fmt(totalMob(z))}`).join(' · ')} déplacements. Chacun rapporte aussi des cas confirmés : ${HUBS.map((z) => `${z} ${fmt(byZone[z].c)}`).join(', ')}.`),
-      note: L('Flowminder / Vodacom estimated relocations among the mapped health zones, April 2026. Vodacom subscribers only.', 'Déplacements estimés Flowminder / Vodacom entre les zones de santé cartographiées, avril 2026. Abonnés Vodacom uniquement.'),
       hud: { a: { label: L('Relocations, top 4 hubs', 'Déplacements, 4 premiers pôles'), value: HUBS.reduce((a, z) => a + totalMob(z), 0) }, b: { label: L('Zones with mobility data', 'Zones avec données de mobilité'), value: Object.keys(MOB).length, of: ZONES.length } },
       map: { mode: 'mob', highlight: HUBS, focus: HUBS.flatMap((z) => [z, ...MOB[z].in.slice(0, 3).map((f) => f[0])]) } },
     { id: 'm1', chapter: 2, kicker: kick, title: L(`${h1}: the busiest hub`, `${h1} : le pôle le plus actif`),
@@ -119,7 +124,7 @@ function mobilitySteps(): Step[] {
         `${fmt(MOB[h2].tin)} arrivées et ${fmt(MOB[h2].tout)} départs, surtout avec ${list(MOB[h2].in.slice(0, 3).map((f) => f[0]))}.`),
       hud: { a: { label: L(`Arrivals into ${h2}`, `Arrivées vers ${h2}`), value: MOB[h2].tin }, b: { label: L(`Departures from ${h2}`, `Départs depuis ${h2}`), value: MOB[h2].tout } },
       map: { mode: 'mob', highlight: [h2], flows: flowsOf(h2), focus: [h2, ...flowsOf(h2).flatMap((f) => [f.from, f.to])] } },
-    { id: 'm3', chapter: 2, kicker: kick, title: L('Few cases, heavy arrivals from high-burden zones', 'Peu de cas, fortes arrivées depuis des zones à forte charge'),
+    { id: 'm3', chapter: 2, kicker: kick, title: L('Outliers: High arrivals, few cases', 'Cas atypiques : fortes arrivées, peu de cas'),
       body: L(`Among zones with fewer than ${LO} confirmed cases, these receive the most estimated arrivals from zones with ${HI} or more: ${top3.map((x) => `${x.z} (${fmt(byZone[x.z].c)} cases, ${fmt(x.inflow)} arrivals)`).join(', ')}. Next: ${list(exposed.slice(3, 8).map((x) => x.z))}.`,
         `Parmi les zones de moins de ${LO} cas confirmés, celles-ci reçoivent le plus d’arrivées estimées depuis des zones de ${HI} cas ou plus : ${top3.map((x) => `${x.z} (${fmt(byZone[x.z].c)} cas, ${fmt(x.inflow)} arrivées)`).join(', ')}. Ensuite : ${list(exposed.slice(3, 8).map((x) => x.z))}.`),
       note: L('Arrivals are April 2026 estimates, not travel during the outbreak. This ranks exposure to movement, not risk of infection; it is not an early-warning level.', 'Les arrivées sont des estimations d’avril 2026, non des déplacements pendant l’épidémie. Ceci classe l’exposition au mouvement, non le risque d’infection ; ce n’est pas un niveau d’alerte précoce.'),
@@ -128,7 +133,6 @@ function mobilitySteps(): Step[] {
     { id: 'm4', chapter: 2, kicker: L('Mobility · what it cannot show', 'Mobilité · ses limites'), title: L('Zones without cases are not in the mobility data', 'Les zones sans cas ne figurent pas dans les données de mobilité'),
       body: L(`The Flowminder release used here covers the ${Object.keys(MOB).length} affected zones it could match, so it cannot show movement into zones that have no cases yet. ${ZONES.length - Object.keys(MOB).length} mapped zones have no coverage, including every zone mapped on or after 8 October.`,
         `La version Flowminder utilisée ici couvre les ${Object.keys(MOB).length} zones touchées qu’elle a pu apparier ; elle ne peut donc pas montrer le mouvement vers les zones encore sans cas. ${ZONES.length - Object.keys(MOB).length} zones cartographiées n’ont aucune couverture, dont toutes celles cartographiées à partir du 8 octobre.`),
-      note: L(`Situation as of INSP SitRep N°${LATEST.s}; ${PROV.length} provinces affected.`, `Situation au SitRep INSP N°${LATEST.s} ; ${PROV.length} provinces touchées.`),
       hud: { a: { label: L('Zones with mobility data', 'Zones avec données de mobilité'), value: Object.keys(MOB).length }, b: { label: L('Mapped zones without', 'Zones cartographiées sans'), value: ZONES.length - Object.keys(MOB).length, of: ZONES.length } },
       map: { mode: 'mob', highlight: ZONES.filter((z) => !MOB[z.z]).map((z) => z.z), focus: ZONES.map((z) => z.z) } },
   ];
@@ -159,11 +163,11 @@ function countriesSteps(): Step[] {
   };
   const perCountry: Step[] = others.map((c, i) => ({
     id: `c${i + 1}`, chapter: 3 as const,
-    kicker: `${i + 1} / ${others.length} · ${dateLong(c.asof)}`,
+    kicker: dateLong(c.asof),
     title: cname(c),
-    body: L(`${c.src} reports ${fmt(c.c)} confirmed case${c.c === 1 ? '' : 's'} and ${fmt(c.d)} death${c.d === 1 ? '' : 's'}${c.r != null ? `, ${fmt(c.r)} recovered` : ''}. `
+    body: L(`${srcLong(c.src)} reports ${fmt(c.c)} confirmed case${c.c === 1 ? '' : 's'} and ${fmt(c.d)} death${c.d === 1 ? '' : 's'}${c.r != null ? `, ${fmt(c.r)} recovered` : ''}. `
       + (c.st === 'over' ? `Its outbreak was declared over on ${dateShort(c.asof)}; these figures are final.` : `Its outbreak is active as of ${dateShort(c.asof)}; the ministry publishes national figures only, so no area is shown.`),
-      `${c.src} rapporte ${fmt(c.c)} cas confirmé${c.c === 1 ? '' : 's'} et ${fmt(c.d)} décès${c.r != null ? `, ${fmt(c.r)} guéris` : ''}. `
+      `${srcLong(c.src)} rapporte ${fmt(c.c)} cas confirmé${c.c === 1 ? '' : 's'} et ${fmt(c.d)} décès${c.r != null ? `, ${fmt(c.r)} guéris` : ''}. `
       + (c.st === 'over' ? `Son épidémie a été déclarée terminée le ${dateShort(c.asof)} ; ces chiffres sont définitifs.` : `Son épidémie est active au ${dateShort(c.asof)} ; le ministère ne publie que des chiffres nationaux, aucune zone n’est donc affichée.`)),
     note: c.st === 'active' ? L('Active — figures may change. National totals only; no sub-national breakdown is published.', 'Active — les chiffres peuvent évoluer. Totaux nationaux uniquement ; aucune ventilation infranationale n’est publiée.') : undefined,
     hud: { a: { label: L('Confirmed cases', 'Cas confirmés'), value: c.c }, b: { label: L('Deaths', 'Décès'), value: c.d } },
