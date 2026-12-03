@@ -120,12 +120,17 @@ CASES[198] = dict(case="transmission rule: Nord-Kivu '0 0 0 0' not listed -> ND,
 CASES[199] = dict(case="Tableau 3 'Ituri 1 506 1506 149 1 357 0 149 68': two blank cells (deceased alerts, validated deceased); the printed cells fit one reading, blanks 0 from the row's own sums; suspects 342 = Total row = province rows = narrative. --accept-t3-row-anomaly for N°199 only (maintainer decision, 1 Dec 2026)", flags=[ACCEPT_T3])
 CASES[197] = dict(case="Tableau 1 'Haut-Uélé 3 576 244 42,4 % 8/13 (61,5 %)': space before '%' (table spacing normalised in "
                        "every table: '%', parentheses, the '/' of zone counts); 'corrigee' file name")
+CASES[200] = dict(case="page-1 sidebar labels split across lines ('8 Provinces' … 'touchées', '69 Zones de' … 'santé touchées'): "
+                       "read by p1_count, counts still equal Tableau 1 and Tableau 2. Not ingested (1 Dec 2026 run stopped): Sud-Ubangi "
+                       "'0 0 0 0' is left out of the narrative's six transmitting provinces (ND), and the ND share rule's look-back to "
+                       "N°199 cannot reconcile N°199's Tableau 3 without its --accept-t3-row-anomaly reading", held=True,
+                  fails=['ND share rule: N°199 has a Sud-Ubangi row but its Tableau 3 rows do not match its Total row'])
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf'}
-HELD_DATES = {150: '2026-10-14'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 200: 'SitRep_N200_30-11-2026_corrige_VF.pdf'}
+HELD_DATES = {150: '2026-10-14', 200: '2026-12-01'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)
@@ -175,6 +180,8 @@ FILENAMES = [
     ('SitRep_N197_27-11-2026_corrigee_VF.pdf', 'final', 197, D_('2026-11-27')),
     ('SitRep_N198_28-11-2026_corrige_VF-2.pdf', 'final', 198, D_('2026-11-28')),
     ('SitRep_N199_29-11-2026_corrige_VF.pdf', 'final', 199, D_('2026-11-29')),
+    ('SitRep_N200_30-11-2026_corrige_VF.pdf', 'final', 200, D_('2026-11-30')),
+    ('SitRep_N201_01-12-2026_PEC_corrigee_VF.pdf', 'final', 201, D_('2026-12-01')),
 ]
 
 
