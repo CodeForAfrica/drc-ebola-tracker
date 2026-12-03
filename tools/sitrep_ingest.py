@@ -734,7 +734,9 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     # report with an ND province either way.
     T3NAMES = r'Haut-Uélé|Bas-Uélé|Bas Uélé|Ituri|Nord-Kivu|Sud-Kivu|Sud Ubangi|Sud-Ubangi|Nord Ubangi|Nord-Ubangi|Tshopo'
     def t3_validated(path):
-        """{province: validated suspects or None if ND}, national validated, from one report's Tableau 3."""
+        """{province: validated suspects read cleanly from its own Tableau 3 row, or None} for one earlier report.
+        None: ND, an all-zero row the transmission rule makes ND (or cannot decide: no named list), or a row with no
+        unique consistent reading. No accept flag is ever applied here (standing rule, 3 Dec 2026)."""
         tx = '\n'.join(pg.extract_text() or '' for pg in pdfplumber.open(path).pages).replace('\u202f', ' ').replace('\xa0', ' ')
         LL = [l.strip() for l in tx.split('\n')]
         a = next(i for i, l in enumerate(LL) if l.startswith('Tableau 3'))
@@ -758,22 +760,14 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             pv, tk = PROV[mm.group(1)], mm.group(2).split()
             if len(tk) == nc and tk.count('ND') >= nc - 2 and set(tk) <= {'ND', 'NA', '0'}: out[pv] = None; continue
             if 0 < len(tk) <= nc and set(tk) == {'0'}:   # all-zero row: the transmission rule, as for the report read
-                if trans is None: raise ValueError(f'{os.path.basename(path)}: all-zero Tableau 3 row {pv} and no list of transmitting provinces')
-                out[pv] = 0 if pv in trans else None; continue
-            if len(tk) == nc and all(re.fullmatch(r'\d+|NA', x) for x in tk):          # every cell printed (N°159 Nord-Ubangi has NA)
-                out[pv] = int(tk[3]) + int(tk[4]); continue
+                out[pv] = None if trans is None else (0 if pv in trans else None); continue
+            if len(tk) == nc and 'NA' in tk and all(re.fullmatch(r'\d+|NA', x) for x in tk) and tk[3].isdigit() and tk[4].isdigit():
+                out[pv] = int(tk[3]) + int(tk[4]); continue      # every cell printed, NA = classification pending (N°159)
             vals = {c[3] + c[4] for c in splitn(tk, nc) if okrow(c)} if all(x.isdigit() for x in tk) else set()
             if not vals and all(x.isdigit() for x in tk):   # investigated-columns rule
                 vals = {c[3] + c[4] for c in splitn(tk, nc, inv=False) if okcore(c)}
-            if len(vals) != 1: raise ValueError(f'{os.path.basename(path)}: Tableau 3 row {pv} {tk} not readable')
-            out[pv] = vals.pop()
-        nat = sum(v for v in out.values() if v is not None)
-        if not any(t[3] + t[4] == nat for t in splitn(tot, nc) if t[7] <= t[3] + t[4]) and \
-                not any(t[3] + t[4] == nat for t in splitn(tot, nc, inv=False) if okcore(t)):   # investigated-columns rule
-            # rows that do not reconcile with the Total (N°181, single-cell rule): only its ND provinces can be used
-            # (to look further back); a value from this report is never used (checked by the caller)
-            return out, None
-        return out, nat
+            out[pv] = vals.pop() if len(vals) == 1 else None   # no unique consistent reading: not clean, look further back
+        return out
     def prior_pdf(name):
         """The earlier report's PDF by its source_pdf name: next to this PDF, in ./prior/, or fetched from insp.cd."""
         d = pdf_cache or os.path.join(os.path.dirname(os.path.abspath(pdf)), 'prior'); os.makedirs(d, exist_ok=True)
@@ -792,22 +786,27 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         for f in glob.glob(f'{REPO}/data/summary_sitrep*_????-??-??.csv') + glob.glob(f'{outdir}/summary_sitrep*_????-??-??.csv') \
                 + glob.glob(f'{os.path.dirname(pdf)}/summary_sitrep*_????-??-??.csv'):
             k = int(re.search(r'summary_sitrep(\d+)_', f).group(1))
-            if k < sitrep: earlier[k] = next(csv.DictReader(open(f, encoding='utf8')))['source_pdf']
+            if k < sitrep: earlier[k] = next(csv.DictReader(open(f, encoding='utf8')))
+        # Standing rule (maintainer decision, 3 Dec 2026): the denominator is the earlier report's committed
+        # suspects_today; the numerator is the ND province's own validated suspects in that report's Tableau 3, read
+        # cleanly on its own row with no accept flag. If that report's suspects_today is empty, or the province's row is
+        # ND or does not read cleanly, look back to the most recent earlier report where both hold. An earlier run's
+        # accept flag is never re-applied.
         todo, share, cache = {PROV[x] for x in nd_provs}, 0.0, {}
         for k in sorted(earlier, reverse=True)[:30]:
             if not todo: break
+            den = earlier[k]['suspects_today']
+            if not den: continue
             try:
-                if k not in cache: cache[k] = t3_validated(prior_pdf(earlier[k]))
+                if k not in cache: cache[k] = t3_validated(prior_pdf(earlier[k]['source_pdf']))
             except (ValueError, StopIteration, OSError) as e:
                 gate(False, f'ND share rule: cannot read Tableau 3 of N°{k} ({e})'); todo = set(); break
-            rows, nat = cache[k]
+            rows, nat = cache[k], int(den)
             for pv in sorted(todo):
                 if rows.get(pv) is not None:
-                    if nat is None:
-                        gate(False, f'ND share rule: N°{k} has a {pv} row but its Tableau 3 rows do not match its Total row'); todo.discard(pv); continue
                     nd_share.append((pv, k, rows[pv], nat)); share += rows[pv] / nat; todo.discard(pv)
         gate(not todo, f'ND share rule: last report with a Tableau 3 row found for every ND province (missing {sorted(todo)})')
-        for pv, k, v, nat in nd_share: log(f'  ND share: {pv} {v} of N°{k}\'s {nat} = {v / nat * 100:.2f} %')
+        for pv, k, v, nat in nd_share: log(f'  ND share: {pv} {v} of N°{k}\'s {nat} (its committed suspects_today) = {v / nat * 100:.2f} %')
         log(f'FLAG ND share rule: combined {share * 100:.2f} % -> ' + ('suspects_today KEPT' if share < 0.05 else 'suspects_today left EMPTY'))
         if share >= 0.05: suspects = None
 
