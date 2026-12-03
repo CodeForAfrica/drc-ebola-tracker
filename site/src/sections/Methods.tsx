@@ -1,11 +1,19 @@
 import { Download, ExternalLink } from 'lucide-react';
 import { PageHead } from '@/components/Figure';
-import { LATEST, str } from '@/lib/data';
+import { LATEST, PROV, ZONES, fmt, str } from '@/lib/data';
 import { L } from '@/lib/i18n';
 
 const REPO = 'https://github.com/CodeForAfrica/drc-ebola-tracker/blob/main/data';
 
 export function Methods() {
+  /* Coverage figures are derived from the data, not typed, so they stay correct every SitRep:
+     zone-level deaths are the sum of the reported zones' deaths; the "A ventiler" (unassigned
+     Ituri) deaths are the national total minus that sum; per-zone case shares use the national
+     cases; Ituri's province deaths are the SitRep's printed Tableau 1 figure (which still
+     include the unassigned deaths). */
+  const zoneDeaths = ZONES.reduce((a, z) => a + z.d, 0);
+  const aVentiler = LATEST.dd - zoneDeaths;
+  const ituriDeaths = PROV.find((p) => /^Ituri$/i.test(p.p))?.d ?? 0;
   const FILES: [string, string][] = [
     ['national_timeseries.csv', L('National figures by SitRep (cumulative cases, deaths, recovered, isolation, contacts, suspects)', 'Chiffres nationaux par SitRep (cas cumulés, décès, guéris, isolement, contacts, suspects)')],
     [`provinces_sitrep${LATEST.s}.csv`, L(`Province table (Tableau 1), SitRep N°${LATEST.s}`, `Tableau des provinces (Tableau 1), SitRep N°${LATEST.s}`)],
@@ -30,7 +38,7 @@ export function Methods() {
         <div className="mx-auto grid max-w-wide gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="prose-body space-y-4">
             <p><b>{L('Sources.', 'Sources.')}</b> {L('DR Congo: Institut National de Santé Publique (INSP) situation reports, national headline and health-zone table both from SitRep N°', 'RD Congo : rapports de situation de l’Institut National de Santé Publique (INSP) ; chiffre national et tableau des zones de santé issus du SitRep N°')}{LATEST.s}. {L('Uganda, Kenya and Nigeria: each national ministry of health. WHO Disease Outbreak News and Africa CDC are used as cross-checks, not as sources for a displayed figure.', 'Ouganda, Kenya et Nigeria : chaque ministère national de la santé. Le Bulletin d’information sur les flambées épidémiques de l’OMS et Africa CDC servent de recoupements, non de sources pour un chiffre affiché.')}</p>
-            <p><b>{L('Coverage.', 'Couverture.')}</b> <span dangerouslySetInnerHTML={{ __html: str('mm_cov2') }} /></p>
+            <p><b>{L('Coverage.', 'Couverture.')}</b> <b>{L(`${fmt(aVentiler)} confirmed Ituri deaths`, `${fmt(aVentiler)} décès confirmés en Ituri`)}</b> {L(`are pending classification by health zone (“A ventiler”) and are excluded from zone-level death totals: national deaths ${fmt(LATEST.dd)} = ${fmt(zoneDeaths)} zone-level + ${fmt(aVentiler)}. Per-zone case shares use the national total (${fmt(LATEST.c)}). Province totals are the SitRep’s printed figures, so Ituri’s ${fmt(ituriDeaths)} deaths include these ${fmt(aVentiler)}.`, `sont en attente de classification par zone de santé (« À ventiler ») et sont exclus des totaux de décès par zone : décès nationaux ${fmt(LATEST.dd)} = ${fmt(zoneDeaths)} par zone + ${fmt(aVentiler)}. Les parts par zone utilisent le total national (${fmt(LATEST.c)}). Les totaux provinciaux sont les chiffres imprimés du SitRep : les ${fmt(ituriDeaths)} décès de l’Ituri incluent donc ces ${fmt(aVentiler)}.`)}</p>
             <p><span dangerouslySetInnerHTML={{ __html: str('mm_cov_dakwa') }} /></p>
             <p><span dangerouslySetInnerHTML={{ __html: str('mm_cov_held') }} /> {L('N°169 is also held, and N°142 and N°172 were not published.', 'Le N°169 est également retenu, et les N°142 et N°172 n’ont pas été publiés.')}</p>
             <p><b>{L('Geometry.', 'Géométrie.')}</b> {L('Health-zone boundaries, centroids and populations come from the INRB-UMIE archived v1 shapefile. Kenya counties and Nigeria states: geoBoundaries gbOpen ADM1 (CC BY 4.0), drawn for orientation only, since neither ministry publishes figures below national level. Country outlines: Natural Earth. Basemap: Esri Gray Canvas (Esri, © OpenStreetMap contributors).', 'Les limites, centroïdes et populations des zones de santé proviennent du shapefile v1 archivé d’INRB-UMIE. Comtés du Kenya et États du Nigeria : geoBoundaries gbOpen ADM1 (CC BY 4.0), tracés à titre indicatif seulement, aucun des deux ministères ne publiant de chiffres sous le niveau national. Contours des pays : Natural Earth. Fond de carte : Esri Gray Canvas (Esri, © contributeurs OpenStreetMap).')}</p>
