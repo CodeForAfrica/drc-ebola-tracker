@@ -423,11 +423,21 @@ marks every figure whose SitRep records a province as ND (`D.nat2[].nd`,
 printed suspects figure is not comparable with other days.
 
 **The ND share rule (standing rule from 30 Oct 2026; apply it without a flag or a maintainer decision).**
-For each province Tableau 3 records as ND, go back report by report to the last one where that province
-has a printed row (a row with `NA` cells, like Nord-Ubangi in N°159, counts: read its printed validated
-cells). Take its validated suspects there (vivants + décédés) as a share of *that* report's national
-validated suspects (its Tableau 3 province rows summed, which must equal its Total row; use the table,
-not the summary CSV, whose cell may be empty). Add the shares of all ND provinces. **Under 5 %: keep
+For each province Tableau 3 records as ND, go back report by report. **Look-back (standing rule, maintainer
+decision 3 Dec 2026; replaces the earlier "rows summed against the Total" denominator):** the **denominator** is the
+earlier report's **committed `suspects_today`** in `data/`; the **numerator** is the ND province's own validated
+suspects (vivants + décédés) in that report's Tableau 3, which must **read cleanly on its own row without any accept
+flag** (a unique consistent reading; a row with `NA` cells, like Nord-Ubangi in N°159, counts: read its printed
+validated cells; an all-zero row follows the transmission rule). If that report's `suspects_today` is empty, or the
+province's row is ND or does not read cleanly, look back to the most recent earlier report where both hold. **Never
+re-apply an earlier run's accept flag.** Take the numerator as a share of the denominator and add the shares of all
+ND provinces. (First needed for N°200: Sud-Ubangi ND, and N°199's Tableau 3 reconciles with its Total only under the
+blank-cell reading accepted for N°199 alone; its committed 342 and Sud-Ubangi's own clean row, 2, give 0.58 %.
+Re-checked on every report with an ND province, N°128–198: no kept/empty decision changes. The shares change only
+where the old denominator came from a report whose `suspects_today` is empty: N°164–174 now reach N°159 for
+Nord-Ubangi (17 of 663 = 2.56 %, was 5 of N°163's 424 = 1.18 %) and N°164 N°162 for Ituri (258 of 549, was 183 of
+N°163's 424), so N°164 is 49.56 % (was 44.34 %), still empty; N°176–177 reach N°159 too, 2.56 % (was 4 of N°175's
+559 = 0.72 %), still kept.) **Under 5 %: keep
 `suspects_today`. 5 % or more: leave it empty.** Report each province's figure, report number and share
 in the run summary and the commit message. The dashboard's `sus` marker goes on every report with an ND
 province, whichever way the rule goes. If an earlier report's Tableau 3 cannot be read, stop: that is
@@ -494,9 +504,8 @@ when the Total row equals the other rows in **every** column (N°193 `Nord Ubang
 Ituri, … et Tshopo.` (N°154–156), `Sud et Nord Ubangi` (= both, N°178–183) and `Bas- Uélé`; a name that is not a
 province is a stop. The parser stops too on a zero row when the narrative only counts its provinces (no named list;
 N°138, pinned in the regression test), and on a row **with data** for a province the list leaves out (a judgement
-call, never decided here). The ND share reader applies the same rule to the earlier reports it reads, and skips a
-report where the province is ND even if that report's rows do not reconcile with its Total (N°181); a value from such
-a report is never used. Logged as `FLAG Tableau 3 <province> …: not in the narrative's list of transmitting provinces
+call, never decided here). The ND share reader applies the same rule to the earlier reports it reads (its look-back
+uses each report's committed `suspects_today` and the province's own clean row; see the ND share rule). Logged as `FLAG Tableau 3 <province> …: not in the narrative's list of transmitting provinces
 -> ND (transmission rule)`.
 
 *History, the 16 Nov 2026 rule (superseded):* N°182 printed `Haut-Uélé 0 0 0` and N°184 `Nord Ubangi 0 0 0 0`, short
@@ -846,6 +855,6 @@ Re-check these on every run (see step 1):
 | N°187 (17 Nov 2026) / N°188 (18 Nov 2026) | Ingested (layouts above; no flag). N°187's Tableau 3 prints `Haut-Uélé 0 0 0 0` (read as 0); `nd.ct` Sud-Ubangi (Tableau 4 `ND ND NA`). N°188: no ND. N°187's isolation 1 743 equals N°186's, as printed. | — |
 | N°189 (19 Nov 2026) / N°190 (20 Nov 2026) | Ingested unattended. Their Tableau 3 `Haut-Uélé 0 0 0 0` rows were read as 0 under the 16 Nov rule; corrected 1 Dec 2026 under the transmission rule: `nd.sus` Haut-Uélé (share 4.36 %, suspects 518 / 573 kept). N°190 `nd.ct` Sud-Ubangi. Isolation as printed (2 079, 2 036). | — |
 | N°198 (28 Nov 2026) | Its Tableau 3 `Nord-Kivu 0 0 0 0` row was read as 0 under the 16 Nov rule (suspects 263, other provinces only). **Corrected 1 Dec 2026** (maintainer decision, transmission rule): Nord-Kivu is left out of the narrative's six transmitting provinces, so `nd.sus` Nord-Kivu; share 282 of N°197's 529 = 53.31 % ≥ 5 %, so `suspects_today` is empty. `nd.ct` Sud-Ubangi. | If a corrected upload appears, re-ingest and compare. |
-| N°200 (30 Nov 2026) | **Not ingested** (run of 3 Dec 2026 stopped on a gate). Its page 1 reads with the split-label reader (8 provinces, 69 zones, both equal to Tableaux 1 and 2), and every gate passes except one. Tableau 3 prints `Sud Ubangi 0 0 0 0` and the alerts narrative's six transmitting provinces (`Bas-Uélé, Nord-Ubangi, Ituri, Haut-Uélé, Nord-Kivu et Tshopo`) leave Sud-Ubangi out, so under the transmission rule it is ND. The ND share rule looks back to N°199, where Sud-Ubangi has a row (`14 0 14 2 0 12 0 2 0`, 2 validated), but N°199's Tableau 3 rows reconcile with its Total only under the blank-cell reading accepted for N°199 alone (`--accept-t3-row-anomaly`), so the gate `ND share rule: N°199 has a Sud-Ubangi row but its Tableau 3 rows do not match its Total row` fails. The outcome would not change: 2 of N°199's 342 = 0.58 % (2 of its readable rows' 193 = 1.04 %), under 5 %, so suspects 557 would be kept. Post 26281 (`SitRep_N200_30-11-2026_corrige_VF.pdf`, edited 3 Dec, single upload). N°201 (post 26284, `SitRep_N201_01-12-2026_PEC_corrigee_VF.pdf`) passes every gate in a dry run but comes after N°200, so it is not ingested either. Pinned in the regression test (held). | Maintainer to decide how the ND share rule reads an earlier report accepted with `--accept-t3-row-anomaly` (e.g. use that report's accepted reading, or its committed `suspects_today` as the denominator); then ingest N°200 and N°201 in order. |
+| N°200 (30 Nov 2026) / N°201 (1 Dec 2026) | **Ingested** (3 Dec 2026), after the maintainer's look-back decision (ND share rule above): N°200's Sud-Ubangi `0 0 0 0` is left out of the six transmitting provinces, so ND; share 2 of N°199's committed 342 = 0.58 %, suspects 557 kept. N°201 lists all seven. Page 1 read with the split-label reader. | — |
 | N°199 (29 Nov 2026) | **Ingested with `--accept-t3-row-anomaly`** (maintainer decision, 1 Dec 2026, this report only). Tableau 3 prints `Ituri 1 506 1506 149 1 357 0 149 68`: two blank cells (deceased alerts and validated deceased, both 0 from the row's own sums); the printed cells fit one reading, and suspects 342 = Total row (290 + 52) = province rows (193 + 149) = narrative. Pinned in the regression test. Post 26278, `SitRep_N199_29-11-2026_corrige_VF.pdf`, single media upload. | If a corrected upload appears, re-ingest without the flag and compare. |
 | N°063 (16 July 2026) | Uploaded as a media file with no post (`SitRep_MVE_RDC_N_63_16-07-2026_Final.pdf`); found 12 Oct 2026. `data/national_timeseries.csv` lists it as `missing` with a 404 filename. | Maintainer decision whether to ingest. Report only so far. |

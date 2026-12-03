@@ -82,3 +82,6 @@ sitrep,report_date,figure,provinces_not_reported
 198,2026-11-28,suspects_today,Nord-Kivu
 198,2026-11-28,contact_tracing_pct,Sud-Ubangi
 199,2026-11-29,contact_tracing_pct,Sud-Ubangi
+200,2026-11-30,suspects_today,Sud-Ubangi
+200,2026-11-30,contact_tracing_pct,Bas-Uele;Sud-Ubangi
+201,2026-12-01,contact_tracing_pct,Bas-Uele;Sud-Ubangi
