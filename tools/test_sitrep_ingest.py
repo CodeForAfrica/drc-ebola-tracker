@@ -127,16 +127,16 @@ CASES[201] = dict(case="page-1 labels split across lines; 'PEC_corrigee' file na
 CASES[202] = dict(case="page-1 zone label shares its line with narrative text ('69 Zones de au test de contrôle à la MVE.' / "
                        "'santé touchées'): label words found in order on page 1; 'corrige_sources-1' file name; stray '(1197)' "
                        "under the banner isolation cell (1194 read); Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
-CASES[203] = dict(case="held: Tableau 3 prints each province name on its own line above its number line ('Haut-Uélé' / "
-                       "'51 3 54 13 3 38 0 16 11'), so no province row is read (new layout, not yet decided; N°204 the same)", held=True,
-                  fails=['Tableau 3 Total None: unique 9-column split = Σ province rows (0 rows, 0 short/inconsistent: [])',
-                         'suspects Tableau 3 None == narrative 449'])
+CASES[203] = dict(case="Tableau 3 prints each province name on its own line above its number line ('Haut-Uélé' / "
+                       "'51 3 54 13 3 38 0 16 11'): name and numbers joined (side decided once per table from the first "
+                       "lone name); suspects 449 = Total row = narrative; stray '(1197)' under the banner isolation cell (1117 read)")
+CASES[204] = dict(case="Tableau 3 province names on their own line above their numbers, as N°203; Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 203: 'SitRep_N203_03-12-2026_corrige.pdf'}
-HELD_DATES = {150: '2026-10-14', 203: '2026-12-04'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf'}
+HELD_DATES = {150: '2026-10-14'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)

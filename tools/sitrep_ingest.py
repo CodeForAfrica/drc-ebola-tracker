@@ -412,7 +412,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     T3L = L[t3:t3end]
     def t3_ncols(lines):
         """9 cells, or 10 from N°169: a 'Nombre de suspects non investigués' column after 'investigués'."""
-        head = ' '.join(lines[:next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu)\s', l)), len(lines))])
+        head = ' '.join(lines[:next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu)(?:\s|$)', l)), len(lines))])
         return 10 if re.search(r'\bnon\s+investigu', head) else 9
     T3_PROVS = ('Haut-Uélé', 'Bas-Uélé', 'Bas Uélé', 'Ituri', 'Nord-Kivu', 'Sud-Kivu', 'Sud Ubangi', 'Sud-Ubangi',
                 'Nord Ubangi', 'Nord-Ubangi', 'Tshopo')
@@ -435,6 +435,21 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             name = a + b if a.endswith('-') else f'{a} {b}'
             if name in T3_PROVS:
                 lines[k], lines[k + 1] = f'{name} {m.group(2)}', ''
+        # N°203: each province name alone on its line, its numbers on the line above or below it ('Haut-Uélé' /
+        # '51 3 54 13 3 38 0 16 11'). The side is decided once for the whole table from the first lone name: numbers
+        # below it and none above -> below for every row; numbers above it and none below -> above. A lone name whose
+        # numbers are not on that side is left alone (the row is not read and the gates stop the run).
+        NUMS = r'(?:\d+|ND|NA)(?: (?:\d+|ND|NA))*'
+        isnum = lambda k: 0 <= k < len(lines) and bool(re.fullmatch(NUMS, lines[k]))
+        lone = [k for k, l in enumerate(lines) if l in T3_PROVS]
+        if not lone: return
+        k0 = lone[0]
+        side = +1 if isnum(k0 + 1) and not isnum(k0 - 1) else -1 if isnum(k0 - 1) and not isnum(k0 + 1) else 0
+        if not side: return
+        for k in lone:
+            j = k + side
+            if isnum(j) and lines[k] in T3_PROVS:
+                lines[k], lines[j] = f'{lines[k]} {lines[j]}', ''
     def t3_first_row(lines):
         return next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu|Sud[ -]Kivu|Sud[ -]Ubangi|Nord[ -]Ubangi|Tshopo)\s', l)), 0)
     NCOL = t3_ncols(T3L)
