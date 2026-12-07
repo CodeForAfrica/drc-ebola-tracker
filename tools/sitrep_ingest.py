@@ -58,26 +58,24 @@ def t3_transmitted(flat):
 
 
 def p1_count(lines, label, window=4):
-    """A page-1 sidebar figure 'N <label>' whose label may be split across lines (N°200: '8 Provinces' … 'touchées' two
-    lines down, '69 Zones de' … 'santé touchées', with lines of the narrative column interleaved). The number line must
-    start with the number and the label's first word(s); the rest of the label must follow, word by word and in order,
-    at the start of the next lines within `window` lines (lines that do not start with the next label word are skipped:
-    they belong to the other column). Returns the first such number, or None. Spacing inside a word is ignored
-    ('zone s', N°200)."""
+    """A page-1 sidebar figure 'N <label>' (e.g. '8 Provinces touchées', '69 Zones de santé'). INSP keeps moving these
+    labels: split across lines with narrative lines between them (N°200: '8 Provinces' … 'touchées'), or sharing a
+    line with the narrative column (N°202: '69 Zones de au test de contrôle à la MVE.' then 'santé touchées'). The
+    number is the one immediately before the label's first word (anywhere on a line; the label is capitalised as the
+    sidebar prints it, so the narrative's lower-case '69 zones de santé sur 178' does not match). The remaining label
+    words must then follow in order, anywhere in the rest of that line and the next `window` lines, other text allowed
+    in between. Returns the first such number on page 1, or None. The caller's gates (page-1 counts = Tableaux 1 and 2)
+    still stop a misread."""
     words = label.split()
+    first = re.compile(r'(?<![\w,.])(\d+)\s+' + re.escape(words[0]) + r'\b')
     for i, l in enumerate(lines):
-        m = re.match(r'^(\d+)\s+(.*)$', l.strip())
-        if not m: continue
-        rest, k = m.group(2).split(), 0
-        while k < len(words) and k < len(rest) and rest[k] == words[k]: k += 1
-        if k == 0 or (k < len(words) and k < len(rest)): continue      # must start with the label, and stop only at line end
-        for l2 in lines[i + 1:i + 1 + window]:
-            if k == len(words): break
-            t = l2.strip().split()
-            j = 0
-            while k + j < len(words) and j < len(t) and t[j] == words[k + j]: j += 1
-            if j: k += j
-        if k == len(words): return int(m.group(1))
+        for m in first.finditer(l):
+            rest = l[m.end():].split() + [w for l2 in lines[i + 1:i + 1 + window] for w in l2.split()]
+            k, j = 1, 0
+            while k < len(words) and j < len(rest):
+                if rest[j] == words[k]: k += 1
+                j += 1
+            if k == len(words): return int(m.group(1))
     return None
 
 
@@ -195,7 +193,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
 
     # page-1 sidebar counts; a label may be split across lines, interleaved with the narrative column (N°200). The
     # gates below still require them to equal Tableau 1 and Tableau 2.
-    p1 = text.split('\n')
+    p1 = (pdfplumber.open(pdf).pages[0].extract_text() or '').replace('\xa0', ' ').replace('\u202f', ' ').split('\n')   # page 1 only
     provinces = need(p1_count(p1, 'Provinces touchées'), 'page 1 "N Provinces touchées" found')
     zones_p1 = need(p1_count(p1, 'Zones de santé'), 'page 1 "N Zones de santé touchées" found')
 

@@ -124,12 +124,19 @@ CASES[200] = dict(case="page-1 sidebar labels split across lines ('8 Provinces' 
                        "Sud-Ubangi '0 0 0 0' not listed -> ND; ND share look-back (3 Dec 2026): 2 of N°199's committed 342 = 0.58 % "
                        "-> suspects 557 kept (N°199's own accept flag never re-applied)")
 CASES[201] = dict(case="page-1 labels split across lines; 'PEC_corrigee' file name; Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
+CASES[202] = dict(case="page-1 zone label shares its line with narrative text ('69 Zones de au test de contrôle à la MVE.' / "
+                       "'santé touchées'): label words found in order on page 1; 'corrige_sources-1' file name; stray '(1197)' "
+                       "under the banner isolation cell (1194 read); Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
+CASES[203] = dict(case="held: Tableau 3 prints each province name on its own line above its number line ('Haut-Uélé' / "
+                       "'51 3 54 13 3 38 0 16 11'), so no province row is read (new layout, not yet decided; N°204 the same)", held=True,
+                  fails=['Tableau 3 Total None: unique 9-column split = Σ province rows (0 rows, 0 short/inconsistent: [])',
+                         'suspects Tableau 3 None == narrative 449'])
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf'}
-HELD_DATES = {150: '2026-10-14'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 203: 'SitRep_N203_03-12-2026_corrige.pdf'}
+HELD_DATES = {150: '2026-10-14', 203: '2026-12-04'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)
@@ -181,6 +188,9 @@ FILENAMES = [
     ('SitRep_N199_29-11-2026_corrige_VF.pdf', 'final', 199, D_('2026-11-29')),
     ('SitRep_N200_30-11-2026_corrige_VF.pdf', 'final', 200, D_('2026-11-30')),
     ('SitRep_N201_01-12-2026_PEC_corrigee_VF.pdf', 'final', 201, D_('2026-12-01')),
+    ('SitRep_N202_02-12-2026_corrige_sources-1.pdf', 'final', 202, D_('2026-12-02')),
+    ('SitRep_N203_03-12-2026_corrige.pdf', 'final', 203, D_('2026-12-03')),
+    ('SitRep_N204_04-12-2026_corrige_VF.pdf', 'final', 204, D_('2026-12-04')),
 ]
 
 

@@ -589,10 +589,14 @@ tracing.
 Layout drift seen in N°116–131: the zone count on page 1 can share a line with the narrative column
 (`62 Zones de santé des décès du jour à 35.`), so match it at line start. **From N°200 the sidebar labels
 are split across lines**, with lines of the narrative column between them (`8 Provinces` / `et le Haut-Uélé (2 cas)…` /
-`touchées`; `69 Zones de` / `Depuis le début…` / `santé touchées`). Every page-1 figure read through its label goes
-through `p1_count(lines, label)` in `tools/sitrep_ingest.py`: the number line must start with the number and the label's
-first word(s), and the remaining label words must follow, in order, at the start of the next lines within four lines
-(other lines are skipped as the other column). It reads the one-line form (`8 Provinces touchées`) the same way. The
+`touchées`; `69 Zones de` / `Depuis le début…` / `santé touchées`). **From N°202 the label also shares its line with
+narrative text** (`69 Zones de au test de contrôle à la MVE.` / `santé touchées`). Every page-1 figure read through its
+label goes through `p1_count(lines, label)` in `tools/sitrep_ingest.py`, on **page 1 only**: it finds a number followed
+by the label's first word anywhere on a line (not after a digit, comma or point), then looks for the remaining label
+words, in order, among the words after it on that line and on the next four lines (other words are skipped as the
+narrative column), and takes the number attached to the label. It reads the one-line form (`8 Provinces touchées`) and
+the N°116–131 form (`62 Zones de santé des décès du jour à 35.`) the same way; a lower-case narrative mention
+(`69 zones de santé sur 178`) does not match the capitalised label. The
 provinces and zones are the only page-1 figures read through their labels; the six banner figures are read by glyph
 position under their label row, so a split label does not affect them. Gates unchanged: the page-1 province and zone
 counts must still equal Tableau 1 and Tableau 2. The contact-tracing
@@ -855,6 +859,8 @@ Re-check these on every run (see step 1):
 | N°187 (17 Nov 2026) / N°188 (18 Nov 2026) | Ingested (layouts above; no flag). N°187's Tableau 3 prints `Haut-Uélé 0 0 0 0` (read as 0); `nd.ct` Sud-Ubangi (Tableau 4 `ND ND NA`). N°188: no ND. N°187's isolation 1 743 equals N°186's, as printed. | — |
 | N°189 (19 Nov 2026) / N°190 (20 Nov 2026) | Ingested unattended. Their Tableau 3 `Haut-Uélé 0 0 0 0` rows were read as 0 under the 16 Nov rule; corrected 1 Dec 2026 under the transmission rule: `nd.sus` Haut-Uélé (share 4.36 %, suspects 518 / 573 kept). N°190 `nd.ct` Sud-Ubangi. Isolation as printed (2 079, 2 036). | — |
 | N°198 (28 Nov 2026) | Its Tableau 3 `Nord-Kivu 0 0 0 0` row was read as 0 under the 16 Nov rule (suspects 263, other provinces only). **Corrected 1 Dec 2026** (maintainer decision, transmission rule): Nord-Kivu is left out of the narrative's six transmitting provinces, so `nd.sus` Nord-Kivu; share 282 of N°197's 529 = 53.31 % ≥ 5 %, so `suspects_today` is empty. `nd.ct` Sud-Ubangi. | If a corrected upload appears, re-ingest and compare. |
+| N°203 (3 Dec 2026) / N°204 (4 Dec 2026) | **Not ingested** (stopped 7 Dec 2026). Tableau 3 prints each province name on its own line above its number line (`Haut-Uélé` / `51 3 54 13 3 38 0 16 11`; `Bas Uélé` / `136 3 139 20 3 116 0 23 0`; …), so the parser reads 0 province rows and two gates fail: `Tableau 3 Total None: unique 9-column split = Σ province rows (0 rows …)` and `suspects Tableau 3 None == narrative 449` (N°204: 567). Every other gate passes in a dry run (page 1 read with the label reader above). Reading the name-above-numbers layout is a parser change for the maintainer to settle; N°203 pinned as held in the regression test. Posts 26291, 26294: `SitRep_N203_03-12-2026_corrige.pdf`, `SitRep_N204_04-12-2026_corrige_VF.pdf`. | Settle the layout, then ingest N°203 and N°204 in order. |
+| N°202 (2 Dec 2026) | **Ingested** (7 Dec 2026), no flag. The banner prints a small `(1197)` under the isolation cell's `1194` (N°203 prints the same `(1197)` under its own `1117`; 1197 is N°200's banner isolation), read as a stale label; `patients_in_isolation` = 1194, the cell's figure, by glyph position. | If a corrected upload or INSP note says otherwise, re-ingest and compare. |
 | N°200 (30 Nov 2026) / N°201 (1 Dec 2026) | **Ingested** (3 Dec 2026), after the maintainer's look-back decision (ND share rule above): N°200's Sud-Ubangi `0 0 0 0` is left out of the six transmitting provinces, so ND; share 2 of N°199's committed 342 = 0.58 %, suspects 557 kept. N°201 lists all seven. Page 1 read with the split-label reader. | — |
 | N°199 (29 Nov 2026) | **Ingested with `--accept-t3-row-anomaly`** (maintainer decision, 1 Dec 2026, this report only). Tableau 3 prints `Ituri 1 506 1506 149 1 357 0 149 68`: two blank cells (deceased alerts and validated deceased, both 0 from the row's own sums); the printed cells fit one reading, and suspects 342 = Total row (290 + 52) = province rows (193 + 149) = narrative. Pinned in the regression test. Post 26278, `SitRep_N199_29-11-2026_corrige_VF.pdf`, single media upload. | If a corrected upload appears, re-ingest without the flag and compare. |
 | N°063 (16 July 2026) | Uploaded as a media file with no post (`SitRep_MVE_RDC_N_63_16-07-2026_Final.pdf`); found 12 Oct 2026. `data/national_timeseries.csv` lists it as `missing` with a 404 filename. | Maintainer decision whether to ingest. Report only so far. |
