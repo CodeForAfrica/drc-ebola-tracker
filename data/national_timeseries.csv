@@ -96,3 +96,4 @@ sitrep,report_date,publication_date,provinces,zones,confirmed,deaths,cfr_pct,in_
 202,2026-12-02,2026-12-03,8,69,12550,6209,49.5,1194,3512,540,80.3,SitRep_N202_02-12-2026_corrige_sources-1.pdf,final
 203,2026-12-03,2026-12-04,8,69,12617,6258,49.6,1117,3543,449,82.6,SitRep_N203_03-12-2026_corrige.pdf,final
 204,2026-12-04,2026-12-05,8,69,12668,6289,49.6,1074,3565,567,82.4,SitRep_N204_04-12-2026_corrige_VF.pdf,final
+205,2026-12-05,2026-12-06,8,69,12758,6332,49.6,1019,3596,433,81.0,SitRep_N205_05-12-2026_corrige_VF.pdf,final
