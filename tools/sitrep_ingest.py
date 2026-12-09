@@ -197,46 +197,93 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     provinces = need(p1_count(p1, 'Provinces touchées'), 'page 1 "N Provinces touchées" found')
     zones_p1 = need(p1_count(p1, 'Zones de santé'), 'page 1 "N Zones de santé touchées" found')
 
-    # banner: six KPI cells read from the large bold glyphs under the label line. Text extraction of the banner
-    # interleaves glyphs, and in N°141 a callout box is overprinted on it, so read by font size and x position.
+    # banner: six KPI cells, each figure matched to its own label by position (rebuilt 9 Dec 2026 for N°206, whose labels
+    # are stacked lines with no common label line; never by order). Label glyphs: the size of 'LETALITE' or smaller, in
+    # its colour (N°141-147 overprint a white callout in the label font), no digits. A label is a stack of label phrases
+    # (one line, word gaps <= 10 pt) chained vertically (gap <= 10 pt) with overlapping x, holding exactly one anchor
+    # word; a stack may hold only one anchor. Figures: digit, ',' and '%' glyphs at least 2 pt larger than the label,
+    # from the highest anchor word down to 25 pt below the lowest label (callout digits and the stray '(1197)' of
+    # N°202-203 are smaller; the '24' of 'dernières 24 heures' is lower). Glyphs on one line within 15 pt form one
+    # figure; a gap > 2 pt inside it is kept as a space ('9 36', N°166). A figure belongs to the label whose stack
+    # overlaps it in x, whose anchor word is not below it, and whose stack ends at most 25 pt above it: every figure
+    # must have exactly one such label and every label at most one figure, else the run stops. A label with no figure
+    # is a blank cell (N°164 isolation). Re-reads N°126-205 cell for cell like the SUIVI-line reader it replaces.
     BANNER = ['cases', 'deaths', 'CFR', 'isolation', 'recovered', 'contact tracing']
-    BANNER_ANCHOR = ['CAS', 'DÉCÈS', 'LETALITE', 'ISOLEMENT/CTE', 'GUÉRIS', 'CONTACTS']   # label words, one per column
+    BANNER_ANCHOR = ['CAS', 'DÉCÈS', 'LETALITE', 'ISOLEMENT/CTE', 'GUÉRIS', 'CONTACTS']   # one anchor word per label
     def banner_cells(path):
-        """Six KPI cells, or None for a cell with no glyphs (N°164: isolation blank). Inside a cell a gap > 2 pt is kept
-        as a space, so a misplaced space shows ('9 36', N°166) instead of being glued into a number."""
+        """(six cells, None) with None for a blank cell, or (None, reason) when a label or figure is not matched."""
+        ANCHORS = BANNER_ANCHOR
         pg = pdfplumber.open(path).pages[0]
-        ws = pg.extract_words()
-        tops = [w['top'] for w in ws if w['text'] == 'SUIVI']
-        if not tops: return None
-        top = min(tops)
-        cs = sorted((c for c in pg.chars if top + 14 < c['top'] < top + 52 and c['size'] >= 12 and c['text'].strip()),
+        ws = pg.extract_words(extra_attrs=['size'])
+        lets = [w for w in ws if w['text'] == 'LETALITE']
+        if len(lets) != 1: return None, f'LETALITE label found {len(lets)} times on page 1'
+        lsz, ltop = lets[0]['size'], lets[0]['top']
+        lo, hi = ltop - 40, ltop + 60
+        lcol = {str(c.get('non_stroking_color')) for c in pg.chars
+                if lets[0]['x0'] - 0.5 <= c['x0'] and c['x1'] <= lets[0]['x1'] + 0.5 and abs(c['top'] - ltop) < 1}
+        if len(lcol) != 1: return None, f'LETALITE glyphs in {len(lcol)} colours'
+        lcol = lcol.pop()
+        small = pg.filter(lambda o: o.get('object_type') != 'char' or (o['size'] <= lsz + 0.6 and not o['text'].isdigit()
+                                                                        and str(o.get('non_stroking_color')) == lcol))
+        lw = sorted((w for w in small.extract_words() if lo < w['top'] < hi), key=lambda w: (w['top'], w['x0']))
+        # phrases: words on one line (tops within 1 pt) with x gaps <= 10 pt
+        phrases = []
+        for w in lw:
+            for p in phrases:
+                if abs(p['top'] - w['top']) < 1 and (w['x0'] - p['x1'] <= 10 and p['x0'] - w['x1'] <= 10):
+                    p['x0'] = min(p['x0'], w['x0']); p['x1'] = max(p['x1'], w['x1'])
+                    p['bottom'] = max(p['bottom'], w['bottom']); p['words'].append(w); break
+            else:
+                phrases.append(dict(x0=w['x0'], x1=w['x1'], top=w['top'], bottom=w['bottom'], words=[w]))
+        for p in phrases:
+            p['words'].sort(key=lambda w: w['x0']); p['text'] = ''.join(w['text'] for w in p['words'])
+        # stacks: phrases chained vertically (gap <= 10 pt) with overlapping x
+        par = list(range(len(phrases)))
+        def root(i):
+            while par[i] != i: i = par[i]
+            return i
+        for i in range(len(phrases)):
+            for j in range(i + 1, len(phrases)):
+                a, b = phrases[i], phrases[j]
+                xo = min(a['x1'], b['x1']) - max(a['x0'], b['x0'])
+                vg = max(a['top'], b['top']) - min(a['bottom'], b['bottom'])
+                if xo > 0 and vg <= 10: par[root(i)] = root(j)
+        stacks = {}
+        for i, p in enumerate(phrases): stacks.setdefault(root(i), []).append(p)
+        labels, used = [], set()
+        for k in ANCHORS:
+            hold = [(sid, p) for sid, s in stacks.items() for p in s if k in p['text']]
+            if len(hold) != 1: return None, f'banner label {k!r} found in {len(hold)} label phrases'
+            sid, ap = hold[0]
+            if sid in used: return None, f'banner label {k!r} shares its label stack with another label'
+            used.add(sid); s = stacks[sid]
+            labels.append(dict(name=k, x0=min(p['x0'] for p in s), x1=max(p['x1'] for p in s),
+                               bottom=max(p['bottom'] for p in s), atop=ap['top']))
+        # figures: digit glyphs at least 2 pt larger than the label
+        fmin = lsz + 2
+        flo, fhi = min(L['atop'] for L in labels), max(L['bottom'] for L in labels) + 25
+        fc = sorted((c for c in pg.chars if c['size'] >= fmin and flo <= c['top'] <= fhi and re.fullmatch(r'[\d,%]', c['text'])),
                     key=lambda c: c['x0'])
-        cells, cur, last = [], [], None
-        for c in cs:
-            if last is not None and c['x0'] - last > 15: cells.append(cur); cur = []
-            cur.append(c); last = c['x1']
-        if cur: cells.append(cur)
-        def txt(cc):
-            out, prev = '', None
-            for c in cc:
-                if prev is not None and c['x0'] - prev > 2: out += ' '
-                out += c['text']; prev = c['x1']
-            return re.sub(r' %$', '%', out)
-        if len(cells) == 6: return [txt(c) for c in cells]
-        # fewer cells: place each one under its label column, so a blank cell is identified, never shifted
-        anch = {}
-        for name in BANNER_ANCHOR:
-            hit = [w for w in ws if w['text'] == name and abs(w['top'] - top) < 25]
-            if len(hit) != 1: return [txt(c) for c in cells] + ['?'] * 0   # anchors not readable: fail the gate below
-            anch[name] = (hit[0]['x0'] + hit[0]['x1']) / 2
+        toks = []
+        for c in fc:
+            t = next((t for t in toks if abs(t[-1]['top'] - c['top']) <= 3 and c['x0'] - t[-1]['x1'] <= 15), None)
+            (t.append(c) if t is not None else toks.append([c]))
         out = [None] * 6
-        for cc in cells:
-            mid = (cc[0]['x0'] + cc[-1]['x1']) / 2
-            k = min(range(6), key=lambda q: abs(anch[BANNER_ANCHOR[q]] - mid))
-            if out[k] is not None: return [txt(c) for c in cells]
-            out[k] = txt(cc)
-        return out
-    bc = need(banner_cells(pdf), 'banner label line (SUIVI) found on page 1')
+        for t in toks:
+            x0, x1, top = t[0]['x0'], max(c['x1'] for c in t), min(c['top'] for c in t)
+            s, prev = '', None
+            for c in t:
+                if prev is not None and c['x0'] - prev > 2: s += ' '
+                s += c['text']; prev = c['x1']
+            s = re.sub(r' %$', '%', s)
+            cand = [i for i, L in enumerate(labels)
+                    if min(x1, L['x1']) - max(x0, L['x0']) > 0 and top >= L['atop'] and top - L['bottom'] <= 25]
+            if len(cand) != 1: return None, f'banner figure {s!r} matches {len(cand)} labels {[labels[i]["name"] for i in cand]}'
+            if out[cand[0]] is not None: return None, f'banner label {labels[cand[0]]["name"]} has two figures ({out[cand[0]]!r}, {s!r})'
+            out[cand[0]] = s
+        return out, None
+    bc, why = banner_cells(pdf)
+    bc = need(bc, 'banner figures each matched to exactly one label by position' + (f' ({why})' if why else ''))
     INT = r'\d{1,3}(?: \d{3})*|\d+'          # '2 708' (thousands space) or '10141'; never '9 36'
     gate(len(bc) == 6, f'banner has six KPI cells {bc}')
     bc = (bc + [None] * 6)[:6]

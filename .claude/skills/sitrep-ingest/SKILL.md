@@ -255,7 +255,7 @@ The page-1 KPI banner has interleaved glyphs and extracts garbled — e.g.
 The banner holds six cells, left to right: cumulative cases, cumulative deaths, CFR, patients in
 isolation/CTE, cumulative recovered, contact-tracing rate.
 
-**Read the banner by glyph size, not from the extracted text line** (from N°141). In N°141 a
+**Read the banner by glyph size, not from the extracted text line** (from N°141). *(N°141–205; replaced from N°206 by the label-position reader below, which reads these reports identically.)* In N°141 a
 "new health zone" callout box is overprinted on the banner, and the text line becomes unreadable
 (`8 C A 4 S 42 ▪ No u v e C l O l 4 e D N z É F …`). The banner's numbers are set in large bold
 type (13.9–16.1 pt) and every other glyph in that band is smaller. So: find the first label line
@@ -280,6 +280,37 @@ narrative or anywhere else. Maintainer decisions (30 Oct 2026): N°164's `patien
 is empty because its narrative never prints 936 (it gives Ituri 359, Nord-Kivu 523, Tshopo 22 and Haut-Uélé 32
 hospitalised, which add to 936, but a sum is not a printing). Both are under *Open items*. From N°164 the banner
 also extracts as clean text (`10060 4887 48,6% 2 684 81,6 %`), but read it by glyphs as before.
+
+**Every banner figure is matched to its own label by position (standing rule from N°206, 9 Dec 2026).** N°206
+prints each banner label as a stack of short lines at its own height, with no common label line: `CUMUL DES CAS`
+(one line); `CUMUL DES DÉCÈS` / `CONFIRMÉS`; `LETALITE` alone and lower; `PATIENTS EN` / `ISOLEMENT/CTE`;
+`CUMUL DES` / `GUÉRIS`; `TAUX DE SUIVI DES` / `CONTACTS` / `(Du Jour)`. The glyphs are upright (pdfplumber
+`upright` true, not rotated), 6 pt, and the figures are 11 pt, each at its own height under its stack (tops 281–306).
+Text extraction interleaves the stacked lines, so `SUIVI` never comes out as a word and the SUIVI-line reader above
+found no banner (N°207 the same). `banner_cells()` in `tools/sitrep_ingest.py` no longer uses the SUIVI line or a
+fixed size:
+- **Label glyphs:** page-1 glyphs no larger than `LETALITE` (+0.6 pt), in `LETALITE`'s colour, no digits, within
+  40 pt above to 60 pt below it. The colour excludes the white callout of N°141–147, which is set in the label font
+  and size. Label words on one line with gaps ≤ 10 pt form a phrase; phrases chained vertically (gap ≤ 10 pt) with
+  overlapping x form a label stack. Each anchor (`CAS`, `DÉCÈS`, `LETALITE`, `ISOLEMENT/CTE`, `GUÉRIS`, `CONTACTS`,
+  matched in the phrase's text with word breaks removed, so `ISOL` + `EMENT/CTE` and letter-spaced `P A T I E N T S`
+  still read) must sit in exactly one phrase, and no two anchors may share a stack.
+- **Figure glyphs:** digits, `,` and `%` at least 2 pt larger than `LETALITE`, from the highest anchor word down to
+  25 pt below the lowest label. Callout digits (7–8 pt) and N°202–203's stray `(1197)` (7 pt) are smaller; the `24`
+  of the "dernières 24 heures" heading lies lower. Glyphs on one line within 15 pt form one figure, and a gap > 2 pt
+  inside it is kept as a space (`9 36`, N°166).
+- **Matching:** a figure belongs to the label whose stack overlaps it in x, whose anchor word is not below it, and
+  whose stack ends at most 25 pt above it. Every figure must match exactly one label and every label at most one
+  figure, or the run stops (`banner figures each matched to exactly one label by position (…reason…)`). Isolation and
+  recovered are never assigned by order. A label with no figure is a blank cell (N°164 isolation), which fails the
+  well-formed gate as before.
+- **Gates unchanged:** six well-formed cells; cases and deaths equal Tableau 2's (and Tableau 1's) Total; the printed
+  CFR equals Tableau 2's Total CFR and the computed CFR; the contact-tracing rate must agree with the narrative and
+  key messages.
+
+It re-reads every committed report from N°126 to N°205, and held N°150, cell for cell as the SUIVI-line reader did,
+which the regression test confirms. N°206's contact-tracing rate is still on the banner (`75,0%` under `TAUX DE SUIVI
+DES CONTACTS (Du Jour)`), so contact tracing is still read from the banner.
 
 **The overprinted callout is stale and is never data.** The "Nouvelle zone de santé touchée :
 Alimbongo (Nord-Kivu), avec 4 cas confirmés dont 2 décès" box from N°141 is still printed on the
@@ -868,6 +899,8 @@ Re-check these on every run (see step 1):
 | N°187 (17 Nov 2026) / N°188 (18 Nov 2026) | Ingested (layouts above; no flag). N°187's Tableau 3 prints `Haut-Uélé 0 0 0 0` (read as 0); `nd.ct` Sud-Ubangi (Tableau 4 `ND ND NA`). N°188: no ND. N°187's isolation 1 743 equals N°186's, as printed. | — |
 | N°189 (19 Nov 2026) / N°190 (20 Nov 2026) | Ingested unattended. Their Tableau 3 `Haut-Uélé 0 0 0 0` rows were read as 0 under the 16 Nov rule; corrected 1 Dec 2026 under the transmission rule: `nd.sus` Haut-Uélé (share 4.36 %, suspects 518 / 573 kept). N°190 `nd.ct` Sud-Ubangi. Isolation as printed (2 079, 2 036). | — |
 | N°198 (28 Nov 2026) | Its Tableau 3 `Nord-Kivu 0 0 0 0` row was read as 0 under the 16 Nov rule (suspects 263, other provinces only). **Corrected 1 Dec 2026** (maintainer decision, transmission rule): Nord-Kivu is left out of the narrative's six transmitting provinces, so `nd.sus` Nord-Kivu; share 282 of N°197's 529 = 53.31 % ≥ 5 %, so `suspects_today` is empty. `nd.ct` Sud-Ubangi. | If a corrected upload appears, re-ingest and compare. |
+| N°206 (6 Dec 2026) | **Not ingested** (stopped 9 Dec 2026). The banner reads under the label-position reader (12840 / 6384 / 49,7% / 970 / 3612 / 75,0%), and cases, deaths and CFR equal Tableau 1 and 2. Tableau 3's Total row is printed `Total Géné- 4 098 151 4 249 219 142 3 879 9 361 150` with `ral` alone on the next line, so the parser finds no `Total <numbers>` row: `Tableau 3 Total None: unique 9-column split = Σ province rows (7 rows, …)` and `suspects Tableau 3 None == narrative 361` fail (validated 219 + 142 = 361 as printed). Every other gate passes in a dry run. Its narrative also says an Ituri/Tshopo data harmonisation and reconciliation is under way, with a validation meeting to come (as before N°169's harmonised figures); N°206's own figures are on N°205's basis (A ventiler 493). Post 26307, `SitRep_N206_06-12-2026_VF-1.pdf`; pinned as held in the regression test. | Maintainer: whether the parser should read a `Total Géné-` / `ral` split label; then ingest N°206. |
+| N°207 (7 Dec 2026) | **Not ingested** (after N°206). New Tableau 3 layout: two leading "Report" columns (Vivants, Décédés; 12 cells per row, `Ituri 135 0 1 763 68 1898 68 127 68 1 771 0 195 105`), and its "Total alertes" column (4262) is the live alerts only, while the narrative counts 4400 alerts (4262 + 138 deceased). The 9- and 10-column readers cannot split it. Banner reads (12888 / 6416 / 49,8% / 1013 / 3637 / 81,2%); every gate outside Tableau 3 passes in a dry run. Post 26311, `SitRep_N207_07-12-2026_VF.pdf`. | Maintainer: how to read the "Report" columns (which feed no CSV field) and which total the row checks use. |
 | N°203 (3 Dec 2026) / N°204 (4 Dec 2026) | **Ingested** (7 Dec 2026), no flag, after the Tableau 3 lone-name reader above (each province name on its own line above its numbers). Suspects 449 and 567 = Total row = narrative. N°203's banner prints the same small `(1197)` under its isolation cell (`1117`) as N°202; read as a stale label (N°204 has none). | — |
 | N°202 (2 Dec 2026) | **Ingested** (7 Dec 2026), no flag. The banner prints a small `(1197)` under the isolation cell's `1194` (N°203 prints the same `(1197)` under its own `1117`; 1197 is N°200's banner isolation), read as a stale label; `patients_in_isolation` = 1194, the cell's figure, by glyph position. | If a corrected upload or INSP note says otherwise, re-ingest and compare. |
 | N°200 (30 Nov 2026) / N°201 (1 Dec 2026) | **Ingested** (3 Dec 2026), after the maintainer's look-back decision (ND share rule above): N°200's Sud-Ubangi `0 0 0 0` is left out of the six transmitting provinces, so ND; share 2 of N°199's committed 342 = 0.58 %, suspects 557 kept. N°201 lists all seven. Page 1 read with the split-label reader. | — |
