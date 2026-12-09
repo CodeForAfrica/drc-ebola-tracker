@@ -131,12 +131,17 @@ CASES[203] = dict(case="Tableau 3 prints each province name on its own line abov
                        "'51 3 54 13 3 38 0 16 11'): name and numbers joined (side decided once per table from the first "
                        "lone name); suspects 449 = Total row = narrative; stray '(1197)' under the banner isolation cell (1117 read)")
 CASES[204] = dict(case="Tableau 3 province names on their own line above their numbers, as N°203; Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
+CASES[206] = dict(case="held: banner labels printed as stacked lines with no common label line (read by the label-position "
+                       "reader: 12840 / 6384 / 49,7% / 970 / 3612 / 75,0%); Tableau 3 Total label split 'Total Géné-' / 'ral', "
+                       "so no Total row is read (not yet decided)", held=True,
+                  fails=['Tableau 3 Total None: unique 9-column split = Σ province rows (7 rows, 0 short/inconsistent: [])',
+                         'suspects Tableau 3 None == narrative 361'])
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf'}
-HELD_DATES = {150: '2026-10-14'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 206: 'SitRep_N206_06-12-2026_VF-1.pdf'}
+HELD_DATES = {150: '2026-10-14', 206: '2026-12-07'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)
@@ -191,6 +196,9 @@ FILENAMES = [
     ('SitRep_N202_02-12-2026_corrige_sources-1.pdf', 'final', 202, D_('2026-12-02')),
     ('SitRep_N203_03-12-2026_corrige.pdf', 'final', 203, D_('2026-12-03')),
     ('SitRep_N204_04-12-2026_corrige_VF.pdf', 'final', 204, D_('2026-12-04')),
+    ('SitRep_N205_05-12-2026_corrige_VF.pdf', 'final', 205, D_('2026-12-05')),
+    ('SitRep_N206_06-12-2026_VF-1.pdf', 'final', 206, D_('2026-12-06')),
+    ('SitRep_N207_07-12-2026_VF.pdf', 'final', 207, D_('2026-12-07')),
 ]
 
 
