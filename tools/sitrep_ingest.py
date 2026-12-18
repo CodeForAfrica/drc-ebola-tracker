@@ -215,8 +215,9 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         ANCHORS = BANNER_ANCHOR
         pg = pdfplumber.open(path).pages[0]
         ws = pg.extract_words(extra_attrs=['size'])
-        lets = [w for w in ws if w['text'] == 'LETALITE']
-        if len(lets) != 1: return None, f'LETALITE label found {len(lets)} times on page 1'
+        ua = lambda t: t.translate(str.maketrans('ÉÈÊ', 'EEE'))   # N°217 prints 'LÉTALITÉ' (accents vary; formatting only)
+        lets = [w for w in ws if ua(w['text']) == 'LETALITE']
+        if len(lets) != 1: return None, f'LETALITE / LÉTALITÉ label found {len(lets)} times on page 1'
         lsz, ltop = lets[0]['size'], lets[0]['top']
         lo, hi = ltop - 40, ltop + 60
         lcol = {str(c.get('non_stroking_color')) for c in pg.chars
@@ -252,7 +253,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         for i, p in enumerate(phrases): stacks.setdefault(root(i), []).append(p)
         labels, used = [], set()
         for k in ANCHORS:
-            hold = [(sid, p) for sid, s in stacks.items() for p in s if k in p['text']]
+            hold = [(sid, p) for sid, s in stacks.items() for p in s if ua(k) in ua(p['text'])]
             if len(hold) != 1: return None, f'banner label {k!r} found in {len(hold)} label phrases'
             sid, ap = hold[0]
             if sid in used: return None, f'banner label {k!r} shares its label stack with another label'
@@ -453,13 +454,36 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     # Tableau 3 suspects
     # Tableau 3 ends at the first 'Figure 1' or 'Tableau 4' after it (N°187: the figures moved above Tableau 3, which now runs
     # straight into the alerts paragraph and Tableau 4)
-    T3_END = lambda l: l.startswith('Figure 1') or l.startswith('Tableau 4')
+    # N°213: the 'Tableau 4. Situation du suivi des contacts' caption follows the alerts narrative on the same line
+    T3_END = lambda l: l.startswith('Figure 1') or l.startswith('Tableau 4') or re.search(r'\bTableau 4\. Situation du suivi', l) is not None
     t3end = first((i for i in range(t3, len(L)) if T3_END(L[i])), 'end of Tableau 3 ("Figure 1" or "Tableau 4") found')
     prow, tot_tokens, in_total, nd_provs, zero_rows, t3_data = [], [], False, [], [], []
     T3L = L[t3:t3end]
+    # Tableau 3 columns are mapped from the header text, not by position (standing rule, maintainer decision 18 Dec 2026).
+    # Header group words and the number of 'Décédé(s)' sub-columns name the columns:
+    #   classic (to N°206): Alertes reçues V/D, Total, validées V/D, invalidées V/D, investigués, [non investigués,
+    #     N°169-176], transférés  -> 9 or 10 cells, three 'Décéd' sub-columns, no 'Report'
+    #   report (N°207+): Report V/D, Alertes reçues V/D, Total alertes V/D, validées V/D, invalidées V/D, investigués,
+    #     transférés  -> 12 cells, five 'Décéd' sub-columns, 'Report' and 'Total alertes' in the header
+    # Any other header is unknown and stops the run (gate below). The Report columns are alerts carried over from earlier
+    # days; like the investigated columns they feed no CSV field (N°176 rule): recorded, never a stop.
+    T3_COLS = {
+        9: ['rec_v', 'rec_d', 'total', 'val_v', 'val_d', 'inv_v', 'inv_d', 'investigated', 'transferred'],
+        10: ['rec_v', 'rec_d', 'total', 'val_v', 'val_d', 'inv_v', 'inv_d', 'investigated', 'not_investigated', 'transferred'],
+        12: ['rep_v', 'rep_d', 'rec_v', 'rec_d', 'tot_v', 'tot_d', 'val_v', 'val_d', 'inv_v', 'inv_d', 'investigated', 'transferred'],
+    }
+    def t3_header(lines):
+        return ' '.join(lines[:next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu)(?:\s|$)', l)), len(lines))])
     def t3_ncols(lines):
-        """9 cells, or 10 from N°169: a 'Nombre de suspects non investigués' column after 'investigués'."""
-        head = ' '.join(lines[:next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu)(?:\s|$)', l)), len(lines))])
+        """The number of cells per row, from the header text: 9, 10 (N°169-176, 'non investigués') or 12 (N°207+, Report
+        columns); None for a header that names no known column set."""
+        head = t3_header(lines)
+        dec = len(re.findall(r'Décéd', head))
+        report = re.search(r'\bReport\b', head) is not None
+        if report:
+            ok = dec == 5 and all(re.search(w, head) for w in (r'Reçues', r'Total\s+alertes', r'\bvalidées', r'\binvalidées', r'investigu', r'transférés'))
+            return 12 if ok and not re.search(r'\bnon\s+investigu', head) else None
+        if dec != 3: return None
         return 10 if re.search(r'\bnon\s+investigu', head) else 9
     T3_PROVS = ('Haut-Uélé', 'Bas-Uélé', 'Bas Uélé', 'Ituri', 'Nord-Kivu', 'Sud-Kivu', 'Sud Ubangi', 'Sud-Ubangi',
                 'Nord Ubangi', 'Nord-Ubangi', 'Tshopo')
@@ -499,11 +523,20 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
                 lines[k], lines[j] = f'{lines[k]} {lines[j]}', ''
     def t3_first_row(lines):
         return next((i for i, l in enumerate(lines) if re.match(r'^(Haut-Uélé|Ituri|Bas[ -]Uélé|Nord-Kivu|Sud[ -]Kivu|Sud[ -]Ubangi|Nord[ -]Ubangi|Tshopo)\s', l)), 0)
-    NCOL = t3_ncols(T3L)
+    NCOL = need(t3_ncols(T3L), 'Tableau 3 header names a known column set (9, 10 or 12 cells)')
     if NCOL == 10: log('FLAG Tableau 3 has ten columns ("Nombre de suspects non investigués", from N°169)')
+    if NCOL == 12: log('FLAG Tableau 3 has twelve columns: Report V/D (alerts carried over), Reçues V/D, Total alertes V/D, validées, invalidées, investigués, transférés (N°207+)')
     def t3_total_above(lines):
         """The Total numbers on their own line directly above 'Total Général' (N°159+), or above 'Total' with
-        'Général' on the next line (N°169+): rewrite them as one 'Total <numbers>' line."""
+        'Général' on the next line (N°169+): rewrite them as one 'Total <numbers>' line. Also, on one line with the
+        numbers: 'Total Général <numbers>' (N°207+) and the hyphen-split label 'Total Géné- <numbers>' / 'ral' (N°206):
+        rewritten as 'Total <numbers>'. Formatting only: no number is added, dropped or moved."""
+        for k in range(len(lines)):
+            m = re.fullmatch(r'Total Géné-\s+([\d ]+)', lines[k])
+            if m and k + 1 < len(lines) and lines[k + 1] == 'ral':
+                lines[k], lines[k + 1] = 'Total ' + m.group(1), ''; continue
+            m = re.fullmatch(r'Total Général\s+([\d ]+)', lines[k])
+            if m: lines[k] = 'Total ' + m.group(1)
         for k in range(len(lines) - 1):
             if re.fullmatch(r'[\d ]+', lines[k]) and (lines[k + 1] == 'Total Général'
                                                     or (lines[k + 1] == 'Total' and k + 2 < len(lines) and lines[k + 2] == 'Général')):
@@ -575,6 +608,16 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         ncol = ncol or NCOL
         out = []
         for c in splits(toks, ncol):
+            if ncol == 12:
+                # N°207+: named by the header (T3_COLS[12]). Read as the nine classic cells with the totals (report +
+                # received) in the alerts places: [tot_v, tot_d, tot_v + tot_d, val_v, val_d, inv_v, inv_d,
+                # investigated, transferred]; the third is their sum, used only by the row checks. The Report and
+                # Reçues cells feed no CSV field: the strict reading requires report + received = total for each of
+                # alive and deceased; inv=False (investigated-columns rule) drops that check too.
+                d = dict(zip(T3_COLS[12], c))
+                if inv and (d['rep_v'] + d['rec_v'] != d['tot_v'] or d['rep_d'] + d['rec_d'] != d['tot_d']): continue
+                out.append([d['tot_v'], d['tot_d'], d['tot_v'] + d['tot_d'], d['val_v'], d['val_d'], d['inv_v'], d['inv_d'],
+                            d['investigated'], d['transferred']]); continue
             if ncol == 10:
                 if inv and c[7] + c[8] != c[3] + c[4]: continue
                 c = c[:8] + c[9:]
@@ -751,6 +794,25 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         gate(full, f'short all-zero Tableau 3 row(s) {zero_short} of listed provinces read as 0: Total row = Σ other province rows in every column')
         if full: log(f'FLAG Tableau 3 short all-zero row(s) of provinces the narrative lists as transmitting read as 0 (Total row = Σ other rows in every column): {zero_short}')
     suspects = colsum[3] + colsum[4] if colsum else None
+    if NCOL == 12:
+        # Report columns (alerts carried over) and the alerts total: recorded against the narrative, never a stop (no CSV
+        # field; standing rule from N°207, maintainer decision 18 Dec 2026).
+        tr = [dict(zip(T3_COLS[12], c)) for c in splits(tot_tokens, 12)]
+        tr = [d for d in tr if d['rep_v'] + d['rec_v'] == d['tot_v'] and d['rep_d'] + d['rec_d'] == d['tot_d']
+              and d['val_v'] + d['val_d'] + d['inv_v'] + d['inv_d'] <= d['tot_v'] + d['tot_d']] or tr
+        # only the Report / Reçues / Total alertes cells are recorded here: readings that agree on them are one reading
+        tr = list({tuple(d[k] for k in ('rep_v', 'rep_d', 'rec_v', 'rec_d', 'tot_v', 'tot_d')): d for d in tr}.values())
+        ma = re.search(r'(\d{1,3}(?: \d{3})*|\d+)\s+alertes ont été notifiées', flat)
+        n_alerts = num(ma.group(1)) if ma else None
+        if len(tr) == 1:
+            d = tr[0]; tot, rec, repn = d['tot_v'] + d['tot_d'], d['rec_v'] + d['rec_d'], d['rep_v'] + d['rep_d']
+            how = ('= Total alertes V + D (report + received)' if n_alerts == tot else '= received only (Reçues V + D)' if n_alerts == rec
+                   else f'matches neither (Total alertes {tot}, Reçues {rec})')
+            log(f'FLAG Tableau 3 Report columns (alerts carried over, no CSV field): Total row Report {d["rep_v"]} + {d["rep_d"]} = {repn}; '
+                f'Reçues {d["rec_v"]} + {d["rec_d"]} = {rec}; Total alertes {d["tot_v"]} + {d["tot_d"]} = {tot}; '
+                f'narrative {n_alerts} alertes notifiées {how}')
+        else:
+            log(f'FLAG Tableau 3 Report columns: Total row {" ".join(tot_tokens)} has {len(tr)} readings; narrative {n_alerts} alertes notifiées (recorded only)')
     if nd_provs: log(f'FLAG Tableau 3 provinces not reporting (all cells ND, excluded from the Total): {nd_provs}')
     # Single-cell rule (maintainer decision, N°138): a table-vs-narrative disagreement on a field that feeds
     # exactly one CSV cell (suspects_today, contact_tracing_pct) blanks that cell instead of holding the report,
@@ -804,6 +866,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         TL = [table_norm(l) for l in LL[a:b]]   # same table spacing as the report being read
         trans = t3_transmitted(re.sub(r'\s+', ' ', tx))
         nc = t3_ncols(TL)
+        if nc is None: return {}   # unknown header: no clean row, look further back
         t3_total_above(TL)
         t3_join_wrapped(TL)
         TL = TL[t3_first_row(TL):]
@@ -821,7 +884,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
             if len(tk) == nc and tk.count('ND') >= nc - 2 and set(tk) <= {'ND', 'NA', '0'}: out[pv] = None; continue
             if 0 < len(tk) <= nc and set(tk) == {'0'}:   # all-zero row: the transmission rule, as for the report read
                 out[pv] = None if trans is None else (0 if pv in trans else None); continue
-            if len(tk) == nc and 'NA' in tk and all(re.fullmatch(r'\d+|NA', x) for x in tk) and tk[3].isdigit() and tk[4].isdigit():
+            if nc in (9, 10) and len(tk) == nc and 'NA' in tk and all(re.fullmatch(r'\d+|NA', x) for x in tk) and tk[3].isdigit() and tk[4].isdigit():
                 out[pv] = int(tk[3]) + int(tk[4]); continue      # every cell printed, NA = classification pending (N°159)
             vals = {c[3] + c[4] for c in splitn(tk, nc) if okrow(c)} if all(x.isdigit() for x in tk) else set()
             if not vals and all(x.isdigit() for x in tk):   # investigated-columns rule

@@ -308,6 +308,7 @@ fixed size:
   CFR equals Tableau 2's Total CFR and the computed CFR; the contact-tracing rate must agree with the narrative and
   key messages.
 
+N°217 prints the CFR label `LÉTALITÉ` (accented): label and anchor matching ignores É/È/Ê accents (formatting only).
 It re-reads every committed report from N°126 to N°205, and held N°150, cell for cell as the SUIVI-line reader did,
 which the regression test confirms. N°206's contact-tracing rate is still on the banner (`75,0%` under `TAUX DE SUIVI
 DES CONTACTS (Du Jour)`), so contact tracing is still read from the banner.
@@ -533,6 +534,37 @@ is matched against the known province list only; the gates are unchanged (the pr
 the Total row and agree with the narrative, and every row with data must be a province the narrative lists as
 transmitting), so a name joined to the wrong numbers still stops the run. The ND-share reader joins rows the same
 way, and the column-count check accepts a lone name as the first province row.
+
+**Tableau 3 columns are mapped from the header text, not by position (standing rule, maintainer decision 18 Dec
+2026).** `t3_ncols()` in `tools/sitrep_ingest.py` names the columns from the header (the lines between `Tableau 3` and
+the first province row) and the number of `Décédé(s)` sub-columns in it; `T3_COLS` lists the names:
+- **classic, to N°206:** no `Report`, three `Décéd` sub-columns: Reçues V/D, Total, validées V/D, invalidées V/D,
+  investigués, transférés (9 cells); with `non investigués` (N°169–176) 10 cells.
+- **report, from N°207:** `Report`, `Reçues`, `Total alertes`, `validées`, `invalidées`, `investigu`, `transférés` in the
+  header and five `Décéd` sub-columns: Report V/D, Reçues V/D, Total alertes V/D, validées V/D, invalidées V/D,
+  investigués, transférés (12 cells; one extraction breaks a `Vivant`, so only the `Décéd` count is used).
+- **anything else** fails `Tableau 3 header names a known column set (9, 10 or 12 cells)` and stops the run.
+
+The **Report columns** are alerts carried over from earlier days. Like the investigated columns (N°176 rule) they feed
+no CSV field: the strict reading requires Report + Reçues = Total alertes for alive and for deceased, and the
+investigated-columns fallback drops that check too, so they are recorded and never stop a run. A twelve-cell row is
+read downstream as the nine classic cells with the Total alertes columns in the alerts places (`[tot_v, tot_d, tot_v +
+tot_d, val_v, val_d, inv_v, inv_d, investigués, transférés]`; the third is their sum, used only by the row checks).
+The parser logs, for the Total row, Report V + D, Reçues V + D and Total alertes V + D against the narrative's
+"N alertes ont été notifiées": in N°207 the narrative's 4 400 = Total alertes 4 262 (vivantes) + 138 (décédées) =
+Report 324 + Reçues 4 076, so the "4 262 vs 4 400" difference is only the deceased column. N°208–213 match the same way.
+`suspects_today` is the validated count (validées V + D in the Total row) when it equals the narrative's validated
+figure; otherwise it is left empty (single-cell rule), with the standing limit of one single-cell disagreement per
+report.
+
+**Tableau 3 Total label split or on the numbers line (formatting only).** N°206 prints `Total Géné- 4 098 151 4 249
+219 142 3 879 9 361 150` with `ral` alone on the next line; from N°207 `Total Général <numbers>` sits on one line.
+`t3_total_above()` rewrites both as `Total <numbers>` (the hyphen-split form only when the next line is exactly `ral`).
+No number is added, dropped or moved; the Total row must still be a unique split equal to the province rows.
+
+**End of Tableau 3 mid-line (N°213).** The `Tableau 4. Situation du suivi des contacts` caption follows the alerts
+narrative on the same line, so Tableau 3 also ends at a line containing `Tableau 4. Situation du suivi` (main reader and
+ND-share reader).
 
 **Transmission rule for Tableau 3 (standing rule, maintainer decision 1 Dec 2026; replaces the 16 Nov rule).** A
 province the narrative leaves out of its list of provinces "ayant transmis leurs données" is **not reported** for
@@ -899,8 +931,8 @@ Re-check these on every run (see step 1):
 | N°187 (17 Nov 2026) / N°188 (18 Nov 2026) | Ingested (layouts above; no flag). N°187's Tableau 3 prints `Haut-Uélé 0 0 0 0` (read as 0); `nd.ct` Sud-Ubangi (Tableau 4 `ND ND NA`). N°188: no ND. N°187's isolation 1 743 equals N°186's, as printed. | — |
 | N°189 (19 Nov 2026) / N°190 (20 Nov 2026) | Ingested unattended. Their Tableau 3 `Haut-Uélé 0 0 0 0` rows were read as 0 under the 16 Nov rule; corrected 1 Dec 2026 under the transmission rule: `nd.sus` Haut-Uélé (share 4.36 %, suspects 518 / 573 kept). N°190 `nd.ct` Sud-Ubangi. Isolation as printed (2 079, 2 036). | — |
 | N°198 (28 Nov 2026) | Its Tableau 3 `Nord-Kivu 0 0 0 0` row was read as 0 under the 16 Nov rule (suspects 263, other provinces only). **Corrected 1 Dec 2026** (maintainer decision, transmission rule): Nord-Kivu is left out of the narrative's six transmitting provinces, so `nd.sus` Nord-Kivu; share 282 of N°197's 529 = 53.31 % ≥ 5 %, so `suspects_today` is empty. `nd.ct` Sud-Ubangi. | If a corrected upload appears, re-ingest and compare. |
-| N°206 (6 Dec 2026) | **Not ingested** (stopped 9 Dec 2026). The banner reads under the label-position reader (12840 / 6384 / 49,7% / 970 / 3612 / 75,0%), and cases, deaths and CFR equal Tableau 1 and 2. Tableau 3's Total row is printed `Total Géné- 4 098 151 4 249 219 142 3 879 9 361 150` with `ral` alone on the next line, so the parser finds no `Total <numbers>` row: `Tableau 3 Total None: unique 9-column split = Σ province rows (7 rows, …)` and `suspects Tableau 3 None == narrative 361` fail (validated 219 + 142 = 361 as printed). Every other gate passes in a dry run. Its narrative also says an Ituri/Tshopo data harmonisation and reconciliation is under way, with a validation meeting to come (as before N°169's harmonised figures); N°206's own figures are on N°205's basis (A ventiler 493). Post 26307, `SitRep_N206_06-12-2026_VF-1.pdf`; pinned as held in the regression test. | Maintainer: whether the parser should read a `Total Géné-` / `ral` split label; then ingest N°206. |
-| N°207 (7 Dec 2026) | **Not ingested** (after N°206). New Tableau 3 layout: two leading "Report" columns (Vivants, Décédés; 12 cells per row, `Ituri 135 0 1 763 68 1898 68 127 68 1 771 0 195 105`), and its "Total alertes" column (4262) is the live alerts only, while the narrative counts 4400 alerts (4262 + 138 deceased). The 9- and 10-column readers cannot split it. Banner reads (12888 / 6416 / 49,8% / 1013 / 3637 / 81,2%); every gate outside Tableau 3 passes in a dry run. Post 26311, `SitRep_N207_07-12-2026_VF.pdf`. | Maintainer: how to read the "Report" columns (which feed no CSV field) and which total the row checks use. |
+| N°208 (8 Dec 2026) | **Not ingested** (stopped 18 Dec 2026): two single-cell disagreements, so `at most one single-cell table/narrative disagreement` fails. (1) Tableau 3's Total row gives validated 482 + 172 = 654 (invalidated 5 283 + 7 = 5 290; 654 + 5 290 = 5 944, every alert), while the narrative says 5 856 were verified (98,5 %), 566 validated and 5 290 invalidated; by the decision of 18 Dec `suspects_today` would be empty. (2) Contact tracing: banner, narrative and Tableau 4 give 81,6 %, but the "Défi majeur" section says "dont le taux a haussé de 81,6 % à 82,2 %", which the key-messages reader matches. Post 26314, `SitRep_MVEBDB_208_08_12_2026-1-1.pdf`; pinned as held. On N°207's basis otherwise (A ventiler 493, +68 / +29 = the printed day). | Maintainer: whether the "Défi majeur" sentence counts as a printing of the rate (or both cells go empty); then ingest N°208 onward. |
+| N°209–217 (9–17 Dec 2026) | **Not ingested** (after N°208). Dry runs (18 Dec): N°209–212 pass every gate on the 12-column reader (narrative alerts = Total alertes V + D each day); **N°213** passes every gate but its cumulative rises +68 / +37 against the printed 67 / 36: **Wapinda** (Nord-Ubangi) goes 6 / 1 → 7 / 2 while its 24 h cells print 0, the kind of jump beyond the day's printed figures the 18 Dec harmonisation rule stops on; **N°214–217** stop at `end of Tableau 3 ("Figure 1" or "Tableau 4") found` (not yet investigated). Duplicate uploads `SitRep_N209_09-12-2026_VF(-1).pdf` and `SitRep_N217_17-12-2026(-1).pdf` are byte-identical. | Ingest after N°208's decision; decide N°213's Wapinda jump. |
 | N°203 (3 Dec 2026) / N°204 (4 Dec 2026) | **Ingested** (7 Dec 2026), no flag, after the Tableau 3 lone-name reader above (each province name on its own line above its numbers). Suspects 449 and 567 = Total row = narrative. N°203's banner prints the same small `(1197)` under its isolation cell (`1117`) as N°202; read as a stale label (N°204 has none). | — |
 | N°202 (2 Dec 2026) | **Ingested** (7 Dec 2026), no flag. The banner prints a small `(1197)` under the isolation cell's `1194` (N°203 prints the same `(1197)` under its own `1117`; 1197 is N°200's banner isolation), read as a stale label; `patients_in_isolation` = 1194, the cell's figure, by glyph position. | If a corrected upload or INSP note says otherwise, re-ingest and compare. |
 | N°200 (30 Nov 2026) / N°201 (1 Dec 2026) | **Ingested** (3 Dec 2026), after the maintainer's look-back decision (ND share rule above): N°200's Sud-Ubangi `0 0 0 0` is left out of the six transmitting provinces, so ND; share 2 of N°199's committed 342 = 0.58 %, suspects 557 kept. N°201 lists all seven. Page 1 read with the split-label reader. | — |
