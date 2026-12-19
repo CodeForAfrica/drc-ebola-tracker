@@ -131,17 +131,21 @@ CASES[203] = dict(case="Tableau 3 prints each province name on its own line abov
                        "'51 3 54 13 3 38 0 16 11'): name and numbers joined (side decided once per table from the first "
                        "lone name); suspects 449 = Total row = narrative; stray '(1197)' under the banner isolation cell (1117 read)")
 CASES[204] = dict(case="Tableau 3 province names on their own line above their numbers, as N°203; Tableau 4 prints Bas-Uélé and Sud-Ubangi ND")
-CASES[206] = dict(case="held: banner labels printed as stacked lines with no common label line (read by the label-position "
-                       "reader: 12840 / 6384 / 49,7% / 970 / 3612 / 75,0%); Tableau 3 Total label split 'Total Géné-' / 'ral', "
-                       "so no Total row is read (not yet decided)", held=True,
-                  fails=['Tableau 3 Total None: unique 9-column split = Σ province rows (7 rows, 0 short/inconsistent: [])',
-                         'suspects Tableau 3 None == narrative 361'])
+CASES[206] = dict(case="banner labels printed as stacked lines (label-position reader: 12840 / 6384 / 49,7% / 970 / 3612 / "
+                       "75,0%); Tableau 3 Total label split 'Total Géné-' / 'ral' read as one Total row (formatting only, maintainer "
+                       "decision 18 Dec 2026); validated 219 + 142 = narrative 361")
+CASES[207] = dict(case="Tableau 3 columns mapped from the header text: 12 cells, two leading Report columns (alerts carried over, no "
+                       "CSV field) and Total alertes V/D; 'Total Général <numbers>' on one line; narrative 4400 alerts = Total "
+                       "alertes 4262 + 138 = Report 324 + Reçues 4076 (recorded); validated 366 + 133 = narrative 499")
+CASES[208] = dict(case="held: two single-cell disagreements. Tableau 3 validated 482 + 172 = 654 vs narrative 566, and contact "
+                       "tracing 81,6 (banner, narrative, Tableau 4) vs 'de 81,6 % à 82,2 %' (Défi majeur); not yet decided", held=True,
+                  fails=["at most one single-cell table/narrative disagreement (2: [('suspects_today', 'Tableau 3 gives 654, narrative gives 566'), ('contact_tracing_pct', 'banner gives 81.6, narrative gives 81.6, key messages give [82.2]')])"])
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 206: 'SitRep_N206_06-12-2026_VF-1.pdf'}
-HELD_DATES = {150: '2026-10-14', 206: '2026-12-07'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 208: 'SitRep_MVEBDB_208_08_12_2026-1-1.pdf'}
+HELD_DATES = {150: '2026-10-14', 208: '2026-12-09'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)
@@ -199,6 +203,18 @@ FILENAMES = [
     ('SitRep_N205_05-12-2026_corrige_VF.pdf', 'final', 205, D_('2026-12-05')),
     ('SitRep_N206_06-12-2026_VF-1.pdf', 'final', 206, D_('2026-12-06')),
     ('SitRep_N207_07-12-2026_VF.pdf', 'final', 207, D_('2026-12-07')),
+    ('SitRep_MVEBDB_208_08_12_2026-1-1.pdf', 'final', 208, D_('2026-12-08')),
+    ('SitRep_N209_09-12-2026_VF.pdf', 'final', 209, D_('2026-12-09')),
+    ('SitRep_N209_09-12-2026_VF-1.pdf', 'final', 209, D_('2026-12-09')),
+    ('SitRep_N210_10-12-2026_VF.pdf', 'final', 210, D_('2026-12-10')),
+    ('SitRep_N211_11-12-2026_corrige_VF.pdf', 'final', 211, D_('2026-12-11')),
+    ('SitRep_N212_12-12-2026_VF.pdf', 'final', 212, D_('2026-12-12')),
+    ('SitRep_N213_13-12-2026_VF.pdf', 'final', 213, D_('2026-12-13')),
+    ('SitRep_N214_14-12-2026_VF.pdf', 'final', 214, D_('2026-12-14')),
+    ('SitRep_N215_15-12-2026_VF.pdf', 'final', 215, D_('2026-12-15')),
+    ('SitRep_N216_16-12-2026_VF.pdf', 'final', 216, D_('2026-12-16')),
+    ('SitRep_N217_17-12-2026.pdf', 'final', 217, D_('2026-12-17')),
+    ('SitRep_N217_17-12-2026-1.pdf', 'final', 217, D_('2026-12-17')),
 ]
 
 
