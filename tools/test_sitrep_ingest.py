@@ -137,15 +137,20 @@ CASES[206] = dict(case="banner labels printed as stacked lines (label-position r
 CASES[207] = dict(case="Tableau 3 columns mapped from the header text: 12 cells, two leading Report columns (alerts carried over, no "
                        "CSV field) and Total alertes V/D; 'Total Général <numbers>' on one line; narrative 4400 alerts = Total "
                        "alertes 4262 + 138 = Report 324 + Reçues 4076 (recorded); validated 366 + 133 = narrative 499")
-CASES[208] = dict(case="held: two single-cell disagreements. Tableau 3 validated 482 + 172 = 654 vs narrative 566, and contact "
-                       "tracing 81,6 (banner, narrative, Tableau 4) vs 'de 81,6 % à 82,2 %' (Défi majeur); not yet decided", held=True,
-                  fails=["at most one single-cell table/narrative disagreement (2: [('suspects_today', 'Tableau 3 gives 654, narrative gives 566'), ('contact_tracing_pct', 'banner gives 81.6, narrative gives 81.6, key messages give [82.2]')])"])
+CASES[208] = dict(case="'Défi majeur' change commentary 'de 81,6 % à 82,2 %' is not a printing of the day's rate (maintainer "
+                       "decision 19 Dec 2026): contact tracing 81,6 (banner = narrative = Tableau 4); suspects_today empty "
+                       "(Tableau 3 validated 482 + 172 = 654 vs narrative 566, single-cell rule)")
+CASES[213] = dict(case="Tableau 3 ends at a mid-line 'Tableau 4. Situation du suivi' caption; Wapinda (Nord-Ubangi) 6 / 1 -> 7 / 2 "
+                       "with 24 h cells 0, accepted as printed (maintainer decision 19 Dec 2026, as Yakoma at N°167)")
+CASES[214] = dict(case="no 'Tableau 4' caption extracted: Tableau 3 ends at 'Province Contacts sous suivi'; header splits "
+                       "'transféré' / 's'; narrative '4 724alertes'")
+CASES[217] = dict(case="banner CFR label printed 'LÉTALITÉ' (accents ignored when matching labels); duplicate upload '-1' identical")
 FIRST = 126
 # Committed reports deliberately left out of the dashboard series (maintainer decisions): no D.nat2 / D.national /
 # national_timeseries.csv row, one break row in the per-zone series.
 DASHBOARD_EXCLUDED = {169: 'Ituri harmonisation not carried forward by N°170 (maintainer decision, 2 Nov 2026)'}
-HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf', 208: 'SitRep_MVEBDB_208_08_12_2026-1-1.pdf'}
-HELD_DATES = {150: '2026-10-14', 208: '2026-12-09'}
+HELD_PDF = {150: 'SitRep_MVEBDB_150_11_10_2026.pdf'}
+HELD_DATES = {150: '2026-10-14'}
 
 # File names: the skill's step-3 table, other forms seen on insp.cd, and N°168 / N°169 (status, number, date).
 D_ = lambda s: dt.date.fromisoformat(s)

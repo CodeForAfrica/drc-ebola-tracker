@@ -557,6 +557,13 @@ Report 324 + Reçues 4 076, so the "4 262 vs 4 400" difference is only the decea
 figure; otherwise it is left empty (single-cell rule), with the standing limit of one single-cell disagreement per
 report.
 
+**Change commentary is not a printing of the day's rate (standing rule, maintainer decision 19 Dec 2026).** A
+sentence that describes a change between two rates, "de X % à Y %" (N°208's "Défi majeur": "dont le taux a haussé de
+81,6 % à 82,2 %"), is not a printing of the day's contact-tracing rate. The key-messages reader skips a match whose
+"à Y %" directly follows "de X %"; the banner, the narrative sentence and Tableau 4's Total still have to agree. N°208:
+contact tracing 81,6 % (banner = narrative = Tableau 4 30 215 / 24 647); `suspects_today` empty (Tableau 3 validated
+482 + 172 = 654, narrative 566).
+
 **Tableau 3 Total label split or on the numbers line (formatting only).** N°206 prints `Total Géné- 4 098 151 4 249
 219 142 3 879 9 361 150` with `ral` alone on the next line; from N°207 `Total Général <numbers>` sits on one line.
 `t3_total_above()` rewrites both as `Total <numbers>` (the hyphen-split form only when the next line is exactly `ral`).
@@ -564,7 +571,19 @@ No number is added, dropped or moved; the Total row must still be a unique split
 
 **End of Tableau 3 mid-line (N°213).** The `Tableau 4. Situation du suivi des contacts` caption follows the alerts
 narrative on the same line, so Tableau 3 also ends at a line containing `Tableau 4. Situation du suivi` (main reader and
-ND-share reader).
+ND-share reader). From N°214 no `Tableau 4` caption is extracted at all: the alerts narrative runs straight into Tableau 4's
+column header, so Tableau 3 also ends at a line starting `Province Contacts sous suivi`. N°214's Tableau 3 header also
+splits `transféré` / `s` across lines, so the header check looks for the stem `transfér`; and its narrative prints
+`4 724alertes` (no space), which the alerts-count record reads. Formatting only; no gate changed.
+
+**Restatement check (standing rule, maintainer decision 19 Dec 2026).** After every report, compare each zone with
+the previous report's zone CSV and with its own Tableau 2 "situation du jour (24 h)" cells (new cases; total deaths).
+**Stop** at a report where any zone goes down, the "A ventiler" row changes, or an **Ituri or Tshopo** zone's change
+differs from its printed 24 h cells (the provinces under the harmonisation INSP announced from N°206), and report the
+size of the change by province and zone and whether the next report keeps or reverses it. **Other small gaps** between
+a zone's cumulative change and its printed day are accepted as printed and recorded (N°213: Wapinda, Nord-Ubangi,
+6 / 1 → 7 / 2 with 24 h cells `0`; as Yakoma at N°167). Zone names that are also province names (`Tshopo`) and wrapped
+names (`Makiso-` / `Kisangani`) are matched to their own zone row, not the subtotal.
 
 **Transmission rule for Tableau 3 (standing rule, maintainer decision 1 Dec 2026; replaces the 16 Nov rule).** A
 province the narrative leaves out of its list of provinces "ayant transmis leurs données" is **not reported** for
@@ -931,8 +950,9 @@ Re-check these on every run (see step 1):
 | N°187 (17 Nov 2026) / N°188 (18 Nov 2026) | Ingested (layouts above; no flag). N°187's Tableau 3 prints `Haut-Uélé 0 0 0 0` (read as 0); `nd.ct` Sud-Ubangi (Tableau 4 `ND ND NA`). N°188: no ND. N°187's isolation 1 743 equals N°186's, as printed. | — |
 | N°189 (19 Nov 2026) / N°190 (20 Nov 2026) | Ingested unattended. Their Tableau 3 `Haut-Uélé 0 0 0 0` rows were read as 0 under the 16 Nov rule; corrected 1 Dec 2026 under the transmission rule: `nd.sus` Haut-Uélé (share 4.36 %, suspects 518 / 573 kept). N°190 `nd.ct` Sud-Ubangi. Isolation as printed (2 079, 2 036). | — |
 | N°198 (28 Nov 2026) | Its Tableau 3 `Nord-Kivu 0 0 0 0` row was read as 0 under the 16 Nov rule (suspects 263, other provinces only). **Corrected 1 Dec 2026** (maintainer decision, transmission rule): Nord-Kivu is left out of the narrative's six transmitting provinces, so `nd.sus` Nord-Kivu; share 282 of N°197's 529 = 53.31 % ≥ 5 %, so `suspects_today` is empty. `nd.ct` Sud-Ubangi. | If a corrected upload appears, re-ingest and compare. |
-| N°208 (8 Dec 2026) | **Not ingested** (stopped 18 Dec 2026): two single-cell disagreements, so `at most one single-cell table/narrative disagreement` fails. (1) Tableau 3's Total row gives validated 482 + 172 = 654 (invalidated 5 283 + 7 = 5 290; 654 + 5 290 = 5 944, every alert), while the narrative says 5 856 were verified (98,5 %), 566 validated and 5 290 invalidated; by the decision of 18 Dec `suspects_today` would be empty. (2) Contact tracing: banner, narrative and Tableau 4 give 81,6 %, but the "Défi majeur" section says "dont le taux a haussé de 81,6 % à 82,2 %", which the key-messages reader matches. Post 26314, `SitRep_MVEBDB_208_08_12_2026-1-1.pdf`; pinned as held. On N°207's basis otherwise (A ventiler 493, +68 / +29 = the printed day). | Maintainer: whether the "Défi majeur" sentence counts as a printing of the rate (or both cells go empty); then ingest N°208 onward. |
-| N°209–217 (9–17 Dec 2026) | **Not ingested** (after N°208). Dry runs (18 Dec): N°209–212 pass every gate on the 12-column reader (narrative alerts = Total alertes V + D each day); **N°213** passes every gate but its cumulative rises +68 / +37 against the printed 67 / 36: **Wapinda** (Nord-Ubangi) goes 6 / 1 → 7 / 2 while its 24 h cells print 0, the kind of jump beyond the day's printed figures the 18 Dec harmonisation rule stops on; **N°214–217** stop at `end of Tableau 3 ("Figure 1" or "Tableau 4") found` (not yet investigated). Duplicate uploads `SitRep_N209_09-12-2026_VF(-1).pdf` and `SitRep_N217_17-12-2026(-1).pdf` are byte-identical. | Ingest after N°208's decision; decide N°213's Wapinda jump. |
+| N°208 (8 Dec 2026) | **Ingested** (19 Dec 2026) under the change-commentary rule: contact tracing 81,6 %; `suspects_today` empty (Tableau 3 validated 654 vs narrative 566, single-cell rule). The narrative says 5 856 of 5 944 alerts were verified (98,5 %) while Tableau 3's validated + invalidated cells cover all 5 944. | If a corrected upload appears, re-ingest and compare. |
+| N°213 (13 Dec 2026) | **Ingested** (19 Dec 2026). Wapinda (Nord-Ubangi) 6 / 1 → 7 / 2 with 24 h cells `0`: national +68 / +37 against the printed 67 / 36; accepted as printed (maintainer decision), as Yakoma at N°167. | — |
+| N°214–216 (14–16 Dec 2026) | **Ingested.** Contact tracing 74,4 % three days running (N°214 21 460 / 28 842; N°215 23 713 / 31 873; N°216 23 009 / 30 910, each Tableau 4 Total and narrative), and isolation 1 135 on both N°215 and N°216 banners; each as printed. | — |
 | N°203 (3 Dec 2026) / N°204 (4 Dec 2026) | **Ingested** (7 Dec 2026), no flag, after the Tableau 3 lone-name reader above (each province name on its own line above its numbers). Suspects 449 and 567 = Total row = narrative. N°203's banner prints the same small `(1197)` under its isolation cell (`1117`) as N°202; read as a stale label (N°204 has none). | — |
 | N°202 (2 Dec 2026) | **Ingested** (7 Dec 2026), no flag. The banner prints a small `(1197)` under the isolation cell's `1194` (N°203 prints the same `(1197)` under its own `1117`; 1197 is N°200's banner isolation), read as a stale label; `patients_in_isolation` = 1194, the cell's figure, by glyph position. | If a corrected upload or INSP note says otherwise, re-ingest and compare. |
 | N°200 (30 Nov 2026) / N°201 (1 Dec 2026) | **Ingested** (3 Dec 2026), after the maintainer's look-back decision (ND share rule above): N°200's Sud-Ubangi `0 0 0 0` is left out of the six transmitting provinces, so ND; share 2 of N°199's committed 342 = 0.58 %, suspects 557 kept. N°201 lists all seven. Page 1 read with the split-label reader. | — |

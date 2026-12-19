@@ -455,7 +455,9 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     # Tableau 3 ends at the first 'Figure 1' or 'Tableau 4' after it (N°187: the figures moved above Tableau 3, which now runs
     # straight into the alerts paragraph and Tableau 4)
     # N°213: the 'Tableau 4. Situation du suivi des contacts' caption follows the alerts narrative on the same line
-    T3_END = lambda l: l.startswith('Figure 1') or l.startswith('Tableau 4') or re.search(r'\bTableau 4\. Situation du suivi', l) is not None
+    # N°214-217: no 'Tableau 4' caption is extracted; Tableau 4 starts at its column header 'Province Contacts sous suivi …'
+    T3_END = lambda l: (l.startswith('Figure 1') or l.startswith('Tableau 4') or l.startswith('Province Contacts sous suivi')
+                        or re.search(r'\bTableau 4\. Situation du suivi', l) is not None)
     t3end = first((i for i in range(t3, len(L)) if T3_END(L[i])), 'end of Tableau 3 ("Figure 1" or "Tableau 4") found')
     prow, tot_tokens, in_total, nd_provs, zero_rows, t3_data = [], [], False, [], [], []
     T3L = L[t3:t3end]
@@ -481,7 +483,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
         dec = len(re.findall(r'Décéd', head))
         report = re.search(r'\bReport\b', head) is not None
         if report:
-            ok = dec == 5 and all(re.search(w, head) for w in (r'Reçues', r'Total\s+alertes', r'\bvalidées', r'\binvalidées', r'investigu', r'transférés'))
+            ok = dec == 5 and all(re.search(w, head) for w in (r'Reçues', r'Total\s+alertes', r'\bvalidées', r'\binvalidées', r'investigu', r'transfér'))   # N°214 splits 'transféré' / 's' across header lines
             return 12 if ok and not re.search(r'\bnon\s+investigu', head) else None
         if dec != 3: return None
         return 10 if re.search(r'\bnon\s+investigu', head) else 9
@@ -802,7 +804,7 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
               and d['val_v'] + d['val_d'] + d['inv_v'] + d['inv_d'] <= d['tot_v'] + d['tot_d']] or tr
         # only the Report / Reçues / Total alertes cells are recorded here: readings that agree on them are one reading
         tr = list({tuple(d[k] for k in ('rep_v', 'rep_d', 'rec_v', 'rec_d', 'tot_v', 'tot_d')): d for d in tr}.values())
-        ma = re.search(r'(\d{1,3}(?: \d{3})*|\d+)\s+alertes ont été notifiées', flat)
+        ma = re.search(r'(\d{1,3}(?: \d{3})*|\d+)\s*alertes ont été notifiées', flat)   # N°214: '4 724alertes'
         n_alerts = num(ma.group(1)) if ma else None
         if len(tr) == 1:
             d = tr[0]; tot, rec, repn = d['tot_v'] + d['tot_d'], d['rec_v'] + d['rec_d'], d['rep_v'] + d['rep_d']
@@ -830,7 +832,11 @@ def _ingest(pdf, outdir, write, title_no, today, pdf_cache, accept_t3_row_anomal
     # The key-messages box restates it ('Le taux de suivi des contacts recule à 88,1 % (31 923/36 218)', N°162; 'progresse,
     # passant de 79,7 % la veille à 84,8 %', N°160). Its two columns interleave, so take the first 'à nn,n %' within 160
     # characters after 'suivi des contacts'. Every printing must agree with the banner.
-    km_ct = [pct(m.group(1)) for m in re.finditer(r'suivi des contacts\b.{0,160}?\bà (\d+,\d) ?%', flat)]
+    # Commentary that describes a change between two rates ('dont le taux a haussé de 81,6 % à 82,2 %', N°208 'Défi
+    # majeur') is not a printing of the day's rate (maintainer decision, 19 Dec 2026): a match whose 'à Y %' directly
+    # follows 'de X %' is skipped.
+    km_ct = [pct(m.group(1)) for m in re.finditer(r'suivi des contacts\b.{0,160}?\bà (\d+,\d) ?%', flat)
+             if not re.search(r'\bde \d+(?:,\d+)? ?% à $', flat[max(0, m.start(1) - 40):m.start(1)])]
     others = sorted({v for v in km_ct if v != contact})
     # Maintainer decision (N°186, 18 Nov 2026): a report whose narrative has no contact-tracing sentence at all (no
     # 'proportion/taux de suivi de|au décours …' anywhere, no key-messages restatement) keeps the banner figure, flagged

@@ -1,0 +1,2 @@
+sitrep_number,report_date,publication_date,provinces,zones,confirmed_deaths,fatality_rate_pct,patients_in_isolation,recovered_patients,suspects_today,contact_tracing_pct,source_pdf
+210,2026-12-10,2026-12-11,8,69,6545,49.9,1053,3683,439,80.0,SitRep_N210_10-12-2026_VF.pdf
